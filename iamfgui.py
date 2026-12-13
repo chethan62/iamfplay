@@ -204,6 +204,8 @@ def main():
         sys.exit("iamfplay not on PATH - see the README")
     app = QApplication(sys.argv)
     app.setApplicationName("iamfplay")
+    # Wayland app_id, so the launcher entry (StartupWMClass) matches the window.
+    app.setDesktopFileName("iamfplay")
     pal = kde_palette()
     if pal:
         app.setStyle("Fusion")

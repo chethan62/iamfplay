@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#1b1e22"/>
+  <!-- speaker -->
+  <path d="M56 100 h28 l34 -30 v116 l-34 -30 h-28 z" fill="#3daee9"/>
+  <!-- radiated wavefronts: spatial audio -->
+  <path d="M136 96 a34 34 0 0 1 0 64" fill="none" stroke="#3daee9" stroke-width="12"
+        stroke-linecap="round" opacity="0.95"/>
+  <path d="M158 76 a62 62 0 0 1 0 104" fill="none" stroke="#3daee9" stroke-width="12"
+        stroke-linecap="round" opacity="0.6"/>
+  <path d="M180 56 a90 90 0 0 1 0 144" fill="none" stroke="#3daee9" stroke-width="12"
+        stroke-linecap="round" opacity="0.3"/>
+</svg>

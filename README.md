@@ -24,7 +24,17 @@ mono|stereo|5.1|5.1.2|5.1.4|7.1.4`, `--bits 16|24|32`, `--rate HZ` (default
 ```
 
 A Qt window: pick a file, choose layout and output sink, Play/Stop, with
-elapsed time and the decoder's log. It only spawns `iamfplay --progress` and
+elapsed time and the decoder's log. `desktop/` holds the launcher entry and
+icon:
+
+```
+install -Dm644 desktop/iamfplay.desktop ~/.local/share/applications/iamfplay.desktop
+install -Dm644 desktop/iamfplay.svg \
+  ~/.local/share/icons/hicolor/scalable/apps/iamfplay.svg
+update-desktop-database ~/.local/share/applications
+kbuildsycoca6
+```
+ It only spawns `iamfplay --progress` and
 reads its stderr, so the CLI stays the single implementation. Needs PySide6
 (system package) — the shebang is `/usr/bin/python3` for that reason.
 

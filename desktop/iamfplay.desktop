@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=iamfplay
+GenericName=Immersive Audio Player
+Comment=Play IAMF immersive audio, binaural or multichannel
+Exec=iamfgui %f
+Icon=iamfplay
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=iamf;atmos;immersive;spatial;audio;
+MimeType=audio/x-iamf;audio/mp4;video/mp4;
+StartupWMClass=iamfplay
