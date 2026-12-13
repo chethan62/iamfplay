@@ -17,6 +17,17 @@ Options: `--binaural` (default), `--ss N` (sound system 0–14), `--layout
 mono|stereo|5.1|5.1.2|5.1.4|7.1.4`, `--bits 16|24|32`, `--rate HZ` (default
 48000), `--mix ID`, `--target NODE`, `--out FILE.wav`.
 
+## GUI
+
+```
+./iamfgui.py            # or: iamfgui
+```
+
+A Qt window: pick a file, choose layout and output sink, Play/Stop, with
+elapsed time and the decoder's log. It only spawns `iamfplay --progress` and
+reads its stderr, so the CLI stays the single implementation. Needs PySide6
+(system package) — the shebang is `/usr/bin/python3` for that reason.
+
 ## Making an IAMF from a movie
 
 ```
@@ -75,6 +86,8 @@ ninja -C code/build
 - `src/main.c` — argument parsing, MP4-vs-raw sniffing (`ftyp` at offset 4),
   and the two decode loops.
 - `mkiamf` — the movie → `.iamf` wrapper (ffmpeg extract + iamf-tools encode).
+- `iamfgui.py` — Qt front-end; spawns `iamfplay --progress` and parses `POS`
+  lines for the elapsed clock.
 - `src/sink.c` — output backends behind one struct: a PipeWire stream
   (thread loop, RT process callback) and a WAV writer for tests. The two share
   a single-producer/single-consumer byte ring; the producer polls when full so

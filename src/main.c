@@ -23,6 +23,7 @@ typedef struct {
   int bits;
   int rate;
   int64_t mix;
+  int progress;
 } args_t;
 
 typedef struct {
@@ -32,13 +33,15 @@ typedef struct {
   int frames;
   uint32_t rate;
   int channels;
+  int progress;
+  double next_report;
 } player_t;
 
 static void usage(void) {
   fprintf(stderr,
           "usage: iamfplay <file.iamf|file.mp4> [--binaural|--ss N|--layout NAME]\n"
           "                 [--bits 16|24|32] [--rate HZ] [--mix ID]\n"
-          "                 [--target SINK] [--out FILE.wav]\n"
+          "                 [--target SINK] [--out FILE.wav] [--progress]\n"
           "layouts: mono stereo 5.1 5.1.2 5.1.4 7.1.4\n");
 }
 
@@ -75,6 +78,8 @@ static int parse_args(int argc, char **argv, args_t *a) {
       a->mix = atoll(argv[++i]);
     } else if (!strcmp(s, "--target") && i + 1 < argc) {
       a->target = argv[++i];
+    } else if (!strcmp(s, "--progress")) {
+      a->progress = 1;
     } else if (!strcmp(s, "--out") && i + 1 < argc) {
       a->out = argv[++i];
     } else if (s[0] == '-') {
@@ -116,6 +121,13 @@ static int player_decode(player_t *p, const uint8_t *data, int32_t size,
   if (ret > 0) {
     p->frames += ret;
     if (sink_write(p->sink, p->pcm, (uint32_t)ret) < 0) return -1;
+    if (p->progress && p->rate) {
+      double t = (double)p->frames / p->rate;
+      if (t >= p->next_report) {
+        fprintf(stderr, "POS %.3f\n", t);
+        p->next_report = t + 0.25;
+      }
+    }
   }
   return ret;
 }
@@ -234,6 +246,7 @@ int main(int argc, char **argv) {
   player_t p;
   memset(&p, 0, sizeof(p));
   p.rate = (uint32_t)a.rate;
+  p.progress = a.progress;
   p.dec = IAMF_decoder_open();
   if (!p.dec) {
     fprintf(stderr, "IAMF_decoder_open failed\n");

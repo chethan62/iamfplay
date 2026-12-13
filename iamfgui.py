@@ -1,0 +1,162 @@
+#!/usr/bin/python3
+"""iamfgui - a small Qt front-end for iamfplay.
+
+Pick a file, pick a layout and a sink, press Play. Everything else is
+iamfplay's job; this only spawns it and reads its stderr.
+
+Uses /usr/bin/python3 on purpose: PySide6 is a system package, and a venv
+python3 earlier on PATH will not have it.
+"""
+import shutil
+import subprocess
+import sys
+
+from PySide6.QtCore import QProcess, Qt, QTimer
+from PySide6.QtWidgets import (
+    QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
+    QMainWindow, QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout,
+    QWidget,
+)
+
+LAYOUTS = ["Binaural", "Stereo", "5.1", "5.1.2", "5.1.4", "7.1.4"]
+FILTER = "Audio (*.iamf *.mp4 *.m4a *.mov);;All files (*)"
+
+
+def sinks():
+    try:
+        out = subprocess.run(["pactl", "list", "short", "sinks"],
+                             capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [line.split("\t")[1] for line in out.splitlines() if "\t" in line]
+
+
+class Window(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("iamfplay")
+        self.resize(720, 420)
+        self.proc = None
+
+        self.path = QLineEdit()
+        self.path.setReadOnly(True)
+        self.path.setPlaceholderText("no file selected")
+        browse = QPushButton("Open…")
+        browse.clicked.connect(self.browse)
+
+        self.layout_box = QComboBox()
+        self.layout_box.addItems(LAYOUTS)
+        self.sink_box = QComboBox()
+        self.sink_box.addItem("Default output", "")
+        for s in sinks():
+            self.sink_box.addItem(s, s)
+
+        self.play = QPushButton("Play")
+        self.play.setEnabled(False)
+        self.play.clicked.connect(self.toggle)
+        self.elapsed = QLabel("0:00")
+        self.elapsed.setMinimumWidth(48)
+        self.elapsed.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+
+        self.bar = QProgressBar()
+        self.bar.setTextVisible(False)
+        self.bar.setRange(0, 0)
+        self.bar.hide()
+
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+
+        file_row = QHBoxLayout()
+        file_row.addWidget(self.path, 1)
+        file_row.addWidget(browse)
+
+        opt_row = QHBoxLayout()
+        opt_row.addWidget(QLabel("Layout"))
+        opt_row.addWidget(self.layout_box)
+        opt_row.addSpacing(12)
+        opt_row.addWidget(QLabel("Output"))
+        opt_row.addWidget(self.sink_box, 1)
+
+        play_row = QHBoxLayout()
+        play_row.addWidget(self.play)
+        play_row.addWidget(self.bar, 1)
+        play_row.addWidget(self.elapsed)
+
+        central = QWidget()
+        box = QVBoxLayout(central)
+        box.setContentsMargins(12, 12, 12, 12)
+        box.setSpacing(10)
+        box.addLayout(file_row)
+        box.addLayout(opt_row)
+        box.addLayout(play_row)
+        box.addWidget(self.log, 1)
+        self.setCentralWidget(central)
+
+    def browse(self):
+        name, _ = QFileDialog.getOpenFileName(self, "Open IAMF or MP4", "", FILTER)
+        if name:
+            self.path.setText(name)
+            self.play.setEnabled(True)
+
+    def toggle(self):
+        if self.proc:
+            self.stop()
+        else:
+            self.start()
+
+    def start(self):
+        cmd = ["iamfplay", self.path.text(), "--progress"]
+        layout = self.layout_box.currentText()
+        if layout != "Binaural":
+            cmd += ["--layout", layout]
+        target = self.sink_box.currentData()
+        if target:
+            cmd += ["--target", target]
+
+        self.log.clear()
+        self.log.appendPlainText("$ " + " ".join(cmd))
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self.read)
+        self.proc.finished.connect(self.done)
+        self.proc.errorOccurred.connect(
+            lambda e: self.log.appendPlainText(f"failed to start: {e}"))
+        self.proc.start(cmd[0], cmd[1:])
+
+        self.play.setText("Stop")
+        self.bar.show()
+        self.elapsed.setText("0:00")
+
+    def read(self):
+        text = bytes(self.proc.readAllStandardOutput()).decode(errors="replace")
+        for line in text.splitlines():
+            if line.startswith("POS "):
+                secs = float(line[4:])
+                self.elapsed.setText(f"{int(secs) // 60}:{int(secs) % 60:02d}")
+            elif line.strip():
+                self.log.appendPlainText(line)
+
+    def stop(self):
+        if self.proc:
+            self.proc.terminate()
+            QTimer.singleShot(1500, self.proc.kill)
+
+    def done(self, code, _status):
+        self.log.appendPlainText(f"exit {code}")
+        self.proc = None
+        self.play.setText("Play")
+        self.bar.hide()
+
+
+def main():
+    if not shutil.which("iamfplay"):
+        sys.exit("iamfplay not on PATH - see the README")
+    app = QApplication(sys.argv)
+    app.setApplicationName("iamfplay")
+    win = Window()
+    win.show()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
