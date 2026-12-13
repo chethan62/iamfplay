@@ -1,0 +1,52 @@
+# Maintainer: chethan62 <chethanda24@gmail.com>
+pkgname=iamfplay
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="IAMF immersive audio player for PipeWire, plus a movie-to-IAMF converter"
+arch=('x86_64' 'aarch64')
+url="https://github.com/chethan62/iamfplay"
+license=('BSD-3-Clause')
+depends=('pipewire' 'pipewire-audio' 'ffmpeg' 'pyside6' 'python')
+makedepends=('git' 'cmake' 'ninja' 'pkgconf')
+source=("libiamf::git+https://github.com/AOMediaCodec/libiamf.git#tag=v2.0.1"
+        "pffft::git+https://github.com/marton78/pffft.git#commit=2a1958411fc6d1bae7b2a3e21b61fbba3bf3618e"
+        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=2b2ae19e5985984c206d6c4b4d97ad065df753fe")
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+build() {
+  # libiamf: static, so the package ships one binary and no shared lib.
+  cd "$srcdir/libiamf"
+  git submodule update --init --depth 1
+
+  # The OAR renderer fetches pffft from bitbucket, which no longer serves
+  # anonymous git; hand it the mirror instead.
+  mkdir -p "$srcdir/pffft-v1"
+  git -C "$srcdir/pffft" archive HEAD | tar -x -C "$srcdir/pffft-v1"
+
+  cmake -S code -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DIAMF_BUILD_SHARED_LIB=OFF \
+    -DIAMF_TEST_TOOL=OFF \
+    -DFETCHCONTENT_SOURCE_DIR_PFFFT="$srcdir/pffft-v1" \
+    -DCMAKE_C_FLAGS=-fno-semantic-interposition
+  ninja -C build
+
+  cd "$srcdir/iamfplay"
+  cmake -S . -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DLIBIAMF_DIR="$srcdir/libiamf/code"
+  ninja -C build
+}
+
+package() {
+  cd "$srcdir/iamfplay"
+  install -Dm755 build/iamfplay "$pkgdir/usr/bin/iamfplay"
+  install -Dm755 mkiamf "$pkgdir/usr/bin/mkiamf"
+  install -Dm755 iamfgui.py "$pkgdir/usr/bin/iamfgui"
+  install -Dm644 desktop/iamfplay.desktop \
+    "$pkgdir/usr/share/applications/iamfplay.desktop"
+  install -Dm644 desktop/iamfplay.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/iamfplay.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

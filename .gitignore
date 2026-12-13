@@ -1,1 +1,10 @@
 build/
+
+# makepkg work dirs (cloned sources, staging, packages)
+packaging/src/
+packaging/pkg/
+packaging/libiamf/
+packaging/pffft/
+packaging/iamfplay/
+packaging/*.pkg.tar.*
+packaging/*.tar.*

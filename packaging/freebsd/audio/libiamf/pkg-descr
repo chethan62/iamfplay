@@ -1,0 +1,4 @@
+libiamf is the AOMedia reference implementation of IAMF (Immersive Audio
+Model and Formats), the royalty-free object-based audio format. It decodes
+IAMF streams and renders them to loudspeaker layouts or to binaural
+headphone output.

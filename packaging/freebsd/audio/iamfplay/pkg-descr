@@ -1,0 +1,4 @@
+iamfplay plays IAMF (Immersive Audio Model and Formats) streams through
+PipeWire, binaural by default or rendered to a loudspeaker layout. It reads
+raw .iamf files and MP4/fMP4. mkiamf converts a movie's audio track into an
+IAMF file using ffmpeg and iamf-tools.

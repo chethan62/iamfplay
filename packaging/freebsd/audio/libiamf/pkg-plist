@@ -1,0 +1,7 @@
+include/iamf/IAMF_decoder.h
+include/iamf/IAMF_defines.h
+include/iamf/vlogging_tool_sr.h
+lib/libiamf.so
+lib/libiamf.so.2
+lib/libiamf.so.2.0.0
+libdata/pkgconfig/iamf.pc
