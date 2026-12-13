@@ -25,6 +25,7 @@ LAYOUTS = ["Binaural", "Stereo", "5.1", "5.1.2", "5.1.4", "7.1.4"]
 BITS = ["16", "24", "32"]
 FILTER = "Audio (*.iamf *.mp4 *.m4a *.mov);;All files (*)"
 SAMPLES = [
+    ("Object (1OA)", Path("/usr/share/iamfplay/sample-object.iamf")),
     ("7.1.4 immersive", Path("/usr/share/iamfplay/sample-7.1.4.iamf")),
     ("Stereo conformance", Path("/usr/share/iamfplay/sample.iamf")),
 ]
