@@ -10,7 +10,7 @@ depends=('pipewire' 'pipewire-audio' 'ffmpeg' 'pyside6' 'python' 'opus' 'flac' '
 makedepends=('git' 'cmake' 'ninja' 'pkgconf')
 source=("libiamf::git+https://github.com/AOMediaCodec/libiamf.git#tag=v2.0.1"
         "pffft::git+https://github.com/marton78/pffft.git#commit=2a1958411fc6d1bae7b2a3e21b61fbba3bf3618e"
-        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=2b2ae19e5985984c206d6c4b4d97ad065df753fe"
+        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=6269bd4"
         "use-system-codecs-dep_codecs.patch"
         "use-system-codecs-code.patch")
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
@@ -69,9 +69,11 @@ package() {
   install -Dm644 desktop/iamfplay.svg \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/iamfplay.svg"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  # A known-good stream so a fresh install can be checked in one command.
+  # Known-good streams so a fresh install can be checked in one command.
   install -Dm644 "$srcdir/libiamf/tests/test_000000_3.iamf" \
     "$pkgdir/usr/share/iamfplay/sample.iamf"
+  install -Dm644 "$srcdir/iamfplay/samples/immersive-7.1.4.iamf" \
+    "$pkgdir/usr/share/iamfplay/sample-7.1.4.iamf"
   install -Dm644 "$startdir/README.install" \
     "$pkgdir/usr/share/doc/$pkgname/README"
 }

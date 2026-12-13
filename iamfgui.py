@@ -17,14 +17,17 @@ from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
-    QMainWindow, QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout,
-    QWidget,
+    QMainWindow, QMenu, QPlainTextEdit, QProgressBar, QPushButton,
+    QToolButton, QVBoxLayout, QWidget,
 )
 
 LAYOUTS = ["Binaural", "Stereo", "5.1", "5.1.2", "5.1.4", "7.1.4"]
 BITS = ["16", "24", "32"]
 FILTER = "Audio (*.iamf *.mp4 *.m4a *.mov);;All files (*)"
-SAMPLE = Path("/usr/share/iamfplay/sample.iamf")
+SAMPLES = [
+    ("7.1.4 immersive", Path("/usr/share/iamfplay/sample-7.1.4.iamf")),
+    ("Stereo conformance", Path("/usr/share/iamfplay/sample.iamf")),
+]
 
 
 def kde_palette():
@@ -97,10 +100,17 @@ class Window(QMainWindow):
         self.path.setPlaceholderText("no file selected — drop one here")
         browse = QPushButton("Open…")
         browse.clicked.connect(self.browse)
-        sample = QPushButton("Sample")
-        sample.setToolTip("Load the bundled conformance stream")
-        sample.setEnabled(SAMPLE.exists())
-        sample.clicked.connect(lambda: self.set_file(str(SAMPLE)))
+        sample = QToolButton()
+        sample.setText("Sample")
+        sample.setToolTip("Load a bundled stream")
+        sample.setPopupMode(QToolButton.InstantPopup)
+        menu = QMenu(sample)
+        for label, path in SAMPLES:
+            act = menu.addAction(label)
+            act.setEnabled(path.exists())
+            act.triggered.connect(lambda _=False, p=path: self.set_file(str(p)))
+        sample.setMenu(menu)
+        sample.setEnabled(any(p.exists() for _, p in SAMPLES))
 
         self.layout_box = QComboBox()
         self.layout_box.addItems(LAYOUTS)
