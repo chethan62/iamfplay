@@ -2,6 +2,9 @@ name: build
 
 on: [push, pull_request]
 
+env:
+  LIBIAMF_REF: v2.0.1
+
 jobs:
   conformance:
     runs-on: ubuntu-24.04
@@ -17,9 +20,10 @@ jobs:
             libopus-dev libflac-dev libexpat1-dev libeigen3-dev \
             python3-numpy python3-soundfile
 
-      - name: libiamf
+      - name: libiamf sources
         run: |
-          git clone --depth 1 https://github.com/AOMediaCodec/libiamf
+          git clone --depth 1 --branch "$LIBIAMF_REF" \
+            https://github.com/AOMediaCodec/libiamf
           cd libiamf
           git submodule update --init --depth 1
           # pffft moved off bitbucket; use the mirror at a commit that still
@@ -27,11 +31,21 @@ jobs:
           git clone --quiet https://github.com/marton78/pffft
           mkdir -p ../pffft-v1
           git -C pffft archive 2a19584 | tar -x -C ../pffft-v1
-          cmake -S code -B code/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+
+      # ~10 min of absl/eigen/pffft/libiamf compile, keyed on the pinned tag.
+      - uses: actions/cache@v4
+        with:
+          path: libiamf/code/build
+          key: libiamf-${{ env.LIBIAMF_REF }}-${{ runner.os }}
+
+      - name: libiamf build
+        run: |
+          cmake -S libiamf/code -B libiamf/code/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
             -DIAMF_TEST_TOOL=ON \
-            -DFETCHCONTENT_SOURCE_DIR_PFFFT="$PWD/../pffft-v1" \
+            -DFETCHCONTENT_SOURCE_DIR_PFFFT="$PWD/pffft-v1" \
             -DCMAKE_C_FLAGS=-fno-semantic-interposition
-          ninja -C code/build
+          ninja -C libiamf/code/build
 
       - name: build
         run: |
