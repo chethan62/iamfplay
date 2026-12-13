@@ -6,15 +6,25 @@ pkgdesc="IAMF immersive audio player for PipeWire, plus a movie-to-IAMF converte
 arch=('x86_64' 'aarch64')
 url="https://github.com/chethan62/iamfplay"
 license=('BSD-3-Clause')
-depends=('pipewire' 'pipewire-audio' 'ffmpeg' 'pyside6' 'python')
+depends=('pipewire' 'pipewire-audio' 'ffmpeg' 'pyside6' 'python' 'opus' 'flac' 'libfdk-aac')
 makedepends=('git' 'cmake' 'ninja' 'pkgconf')
 source=("libiamf::git+https://github.com/AOMediaCodec/libiamf.git#tag=v2.0.1"
         "pffft::git+https://github.com/marton78/pffft.git#commit=2a1958411fc6d1bae7b2a3e21b61fbba3bf3618e"
-        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=2b2ae19e5985984c206d6c4b4d97ad065df753fe")
-sha256sums=('SKIP' 'SKIP' 'SKIP')
+        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=2b2ae19e5985984c206d6c4b4d97ad065df753fe"
+        "use-system-codecs-dep_codecs.patch"
+        "use-system-codecs-code.patch")
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+  # Upstream fetches opus/flac/fdk-aac from the network at build time; the
+  # patch adds USE_SYSTEM_CODECS so the distro's copies are used instead.
+  cd "$srcdir/libiamf"
+  patch -Np0 -i "$srcdir/use-system-codecs-dep_codecs.patch"
+  patch -Np0 -i "$srcdir/use-system-codecs-code.patch"
+}
 
 build() {
-  # libiamf: static, so the package ships one binary and no shared lib.
+  # libiamf is built shared and shipped in the package.
   cd "$srcdir/libiamf"
   git submodule update --init --depth 1
 
@@ -29,9 +39,12 @@ build() {
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_SKIP_RPATH=ON \
+    -DENABLE_BUILD_CODECS=ON \
+    -DUSE_SYSTEM_CODECS=ON \
     -DIAMF_TEST_TOOL=OFF \
     -DFETCHCONTENT_SOURCE_DIR_PFFFT="$srcdir/pffft-v1" \
-    -DCMAKE_C_FLAGS=-fno-semantic-interposition
+    -DCMAKE_C_FLAGS="-fno-semantic-interposition -ffile-prefix-map=$srcdir=/usr/src" \
+    -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$srcdir=/usr/src"
   ninja -C code/build
 
   cd "$srcdir/iamfplay"
