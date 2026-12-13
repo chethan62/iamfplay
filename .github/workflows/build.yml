@@ -15,7 +15,7 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: libiamf sources
         run: |
@@ -36,7 +36,7 @@ jobs:
       # The -container suffix keeps it separate from the pre-container cache:
       # CMakeCache bakes in the workspace path, which differs inside a job
       # container (/__w/... vs /home/runner/work/...).
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: libiamf/code/build
           key: libiamf-${{ env.LIBIAMF_REF }}-${{ runner.os }}-container
