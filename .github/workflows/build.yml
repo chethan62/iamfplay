@@ -33,10 +33,13 @@ jobs:
           git -C pffft archive 2a19584 | tar -x -C ../pffft-v1
 
       # ~10 min of absl/eigen/pffft/libiamf compile, keyed on the pinned tag.
+      # The -container suffix keeps it separate from the pre-container cache:
+      # CMakeCache bakes in the workspace path, which differs inside a job
+      # container (/__w/... vs /home/runner/work/...).
       - uses: actions/cache@v4
         with:
           path: libiamf/code/build
-          key: libiamf-${{ env.LIBIAMF_REF }}-${{ runner.os }}
+          key: libiamf-${{ env.LIBIAMF_REF }}-${{ runner.os }}-container
 
       - name: libiamf build
         run: |
