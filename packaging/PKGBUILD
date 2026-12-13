@@ -69,4 +69,9 @@ package() {
   install -Dm644 desktop/iamfplay.svg \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/iamfplay.svg"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # A known-good stream so a fresh install can be checked in one command.
+  install -Dm644 "$srcdir/libiamf/tests/test_000000_3.iamf" \
+    "$pkgdir/usr/share/iamfplay/sample.iamf"
+  install -Dm644 "$startdir/README.install" \
+    "$pkgdir/usr/share/doc/$pkgname/README"
 }

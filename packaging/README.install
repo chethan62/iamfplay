@@ -1,0 +1,32 @@
+iamfplay - IAMF immersive audio player
+
+Try it
+------
+  iamfplay /usr/share/iamfplay/sample.iamf
+  iamfplay /usr/share/iamfplay/sample.iamf --out /tmp/sample.wav
+
+The sample is AOMedia's conformance vector (BSD-3-Clause): a short stereo
+stream that decodes to a known reference, so a working install is easy to
+confirm.
+
+Options
+-------
+  --binaural | --ss N | --layout NAME   render target (default binaural)
+  --bits 16|24|32                       output bit depth
+  --rate HZ                             resample
+  --mix ID                              pick a mix presentation
+  --target SINK                         PipeWire sink name
+  --out FILE.wav                        write a file instead of playing
+  --progress                            print progress
+
+Layouts: mono stereo 5.1 5.1.2 5.1.4 7.1.4
+
+Convert a movie
+---------------
+  mkiamf movie.mkv movie.iamf
+
+Needs ffmpeg and iamf-tools' encoder_main on PATH.
+
+GUI
+---
+  iamfgui [file.iamf]
