@@ -7,11 +7,14 @@ iamfplay's job; this only spawns it and reads its stderr.
 Uses /usr/bin/python3 on purpose: PySide6 is a system package, and a venv
 python3 earlier on PATH will not have it.
 """
+import configparser
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 from PySide6.QtCore import QProcess, Qt, QTimer
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
     QMainWindow, QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout,
@@ -20,6 +23,54 @@ from PySide6.QtWidgets import (
 
 LAYOUTS = ["Binaural", "Stereo", "5.1", "5.1.2", "5.1.4", "7.1.4"]
 FILTER = "Audio (*.iamf *.mp4 *.m4a *.mov);;All files (*)"
+
+
+def kde_palette():
+    """KDE's colour scheme, applied by hand.
+
+    The pip PySide6 bundles a Qt whose plugin dir has no KDE platform theme,
+    so Qt falls back to a light palette on a dark desktop. Read the scheme
+    straight out of kdeglobals instead of depending on that plugin.
+    """
+    path = Path.home() / ".config" / "kdeglobals"
+    if not path.exists():
+        return None
+    cfg = configparser.ConfigParser(strict=False)
+    cfg.optionxform = str
+    try:
+        cfg.read(path)
+    except configparser.Error:
+        return None
+
+    def col(section, key, fallback):
+        try:
+            r, g, b = (int(v) for v in cfg[section][key].split(",")[:3])
+            return QColor(r, g, b)
+        except (KeyError, ValueError):
+            return QColor(fallback)
+
+    pal = QPalette()
+    win, win_txt = col("Colors:Window", "BackgroundNormal", "#202326"), \
+        col("Colors:Window", "ForegroundNormal", "#eff0f1")
+    view, view_txt = col("Colors:View", "BackgroundNormal", "#202326"), \
+        col("Colors:View", "ForegroundNormal", "#eff0f1")
+    btn, btn_txt = col("Colors:Button", "BackgroundNormal", "#2b2e32"), \
+        col("Colors:Button", "ForegroundNormal", "#eff0f1")
+    sel, sel_txt = col("Colors:Selection", "BackgroundNormal", "#3daee9"), \
+        col("Colors:Selection", "ForegroundNormal", "#ffffff")
+    pal.setColor(QPalette.Window, win)
+    pal.setColor(QPalette.WindowText, win_txt)
+    pal.setColor(QPalette.Base, view)
+    pal.setColor(QPalette.Text, view_txt)
+    pal.setColor(QPalette.Button, btn)
+    pal.setColor(QPalette.ButtonText, btn_txt)
+    pal.setColor(QPalette.Highlight, sel)
+    pal.setColor(QPalette.HighlightedText, sel_txt)
+    pal.setColor(QPalette.ToolTipBase, view)
+    pal.setColor(QPalette.ToolTipText, view_txt)
+    pal.setColor(QPalette.AlternateBase,
+                 col("Colors:View", "BackgroundAlternate", "#292c30"))
+    return pal
 
 
 def sinks():
@@ -153,7 +204,14 @@ def main():
         sys.exit("iamfplay not on PATH - see the README")
     app = QApplication(sys.argv)
     app.setApplicationName("iamfplay")
+    pal = kde_palette()
+    if pal:
+        app.setStyle("Fusion")
+        app.setPalette(pal)
     win = Window()
+    if len(sys.argv) > 1:
+        win.path.setText(sys.argv[1])
+        win.play.setEnabled(True)
     win.show()
     sys.exit(app.exec())
 
