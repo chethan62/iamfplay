@@ -20,7 +20,8 @@ LICENSE_FILE=	${WRKSRC}/LICENSE
 
 BUILD_DEPENDS=	eigen3>=3.4:math/eigen3
 LIB_DEPENDS=	libopus.so:audio/opus \
-		libFLAC.so:audio/flac
+		libFLAC.so:audio/flac \
+		libfdk-aac.so:audio/fdk-aac
 
 USES=		cmake pkgconfig
 
@@ -37,7 +38,8 @@ GH_TUPLE=	AOMediaCodec:oar:${OAR_COMMIT}:oar \
 OAR_COMMIT=	a7a5cc890ee088e71ff6dc13628e6e7fe74a1481
 PFFFT_COMMIT=	2a1958411fc6d1bae7b2a3e21b61fbba3bf3618e
 
-CMAKE_ARGS=	-DENABLE_BUILD_CODECS=OFF \
+CMAKE_ARGS=	-DENABLE_BUILD_CODECS=ON \
+		-DUSE_SYSTEM_CODECS=ON \
 		-DFETCHCONTENT_SOURCE_DIR_PFFFT=${WRKSRC_pffft} \
 		-DCMAKE_C_FLAGS=-fno-semantic-interposition
 

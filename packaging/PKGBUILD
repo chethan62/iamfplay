@@ -23,18 +23,23 @@ build() {
   mkdir -p "$srcdir/pffft-v1"
   git -C "$srcdir/pffft" archive HEAD | tar -x -C "$srcdir/pffft-v1"
 
-  cmake -S code -B build -G Ninja \
+  # Build dir must be code/build: iamfplay's CMake looks for the library
+  # there (LIBIAMF_DIR/build).
+  cmake -S code -B code/build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
-    -DIAMF_BUILD_SHARED_LIB=OFF \
+    -DCMAKE_SKIP_RPATH=ON \
     -DIAMF_TEST_TOOL=OFF \
     -DFETCHCONTENT_SOURCE_DIR_PFFFT="$srcdir/pffft-v1" \
     -DCMAKE_C_FLAGS=-fno-semantic-interposition
-  ninja -C build
+  ninja -C code/build
 
   cd "$srcdir/iamfplay"
+  # SKIP_RPATH: without it the binary carries a RUNPATH into $srcdir, which
+  # makepkg flags and which is useless once libiamf.so is in /usr/lib.
   cmake -S . -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_SKIP_RPATH=ON \
     -DLIBIAMF_DIR="$srcdir/libiamf/code"
   ninja -C build
 }
@@ -42,6 +47,8 @@ build() {
 package() {
   cd "$srcdir/iamfplay"
   install -Dm755 build/iamfplay "$pkgdir/usr/bin/iamfplay"
+  install -Dm755 "$srcdir/libiamf/code/build/libiamf.so" \
+    "$pkgdir/usr/lib/libiamf.so"
   install -Dm755 mkiamf "$pkgdir/usr/bin/mkiamf"
   install -Dm755 iamfgui.py "$pkgdir/usr/bin/iamfgui"
   install -Dm644 desktop/iamfplay.desktop \

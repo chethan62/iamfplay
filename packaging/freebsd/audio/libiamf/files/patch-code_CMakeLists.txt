@@ -1,0 +1,13 @@
+--- code/CMakeLists.txt.orig
++++ code/CMakeLists.txt
+@@ -104,7 +104,9 @@
+     add_library(${PROJECT_NAME} STATIC ${sources})
+ endif()
+ if (ENABLE_BUILD_CODECS)
+-    add_dependencies(${PROJECT_NAME} dep_opus dep_aac dep_flac)
++    if (NOT USE_SYSTEM_CODECS)
++        add_dependencies(${PROJECT_NAME} dep_opus dep_aac dep_flac)
++    endif()
+     target_link_libraries (${PROJECT_NAME} opus fdk-aac FLAC) 
+ else()
+     if(NOT ${find_opus} STREQUAL "find_opus-NOTFOUND")

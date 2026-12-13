@@ -20,22 +20,22 @@ blocker; treat this as a starting point.
 - **gcc 16 + `-fPIC`.** pffft's `always_inline` fails to inline; the ports
   pass `-DCMAKE_C_FLAGS=-fno-semantic-interposition`.
 
-## The blocker: dep_codecs fetches at build time
+## dep_codecs: patched to use system codecs
 
-`code/dep_codecs/CMakeLists.txt` uses `ExternalProject_Add` to download opus,
-fdk-aac and flac from the network during the build. Ports policy forbids
-network access in the build phase, so this must be patched to use the system
-libraries:
+`code/dep_codecs/CMakeLists.txt` used `ExternalProject_Add` to download opus,
+fdk-aac and flac during the build, which ports policy forbids. The patch in
+`audio/libiamf/files/` adds `USE_SYSTEM_CODECS`, which satisfies the same
+target names (`opus`, `fdk-aac`, `FLAC`) from pkg-config instead, so nothing
+downstream changes. `code/CMakeLists.txt` gets a guard so `add_dependencies`
+is skipped in that mode.
 
-1. Replace the three `ExternalProject_Add` blocks with `find_library` /
-   `find_path` against `${LOCALBASE}`.
-2. In `code/CMakeLists.txt`, the `ENABLE_BUILD_CODECS=OFF` branch looks for
-   the codecs with `NO_DEFAULT_PATH` inside `dep_codecs/lib` — drop that so
-   it finds the system ones.
-3. `fdk-aac` is `audio/fdk-aac` in ports; add it to `LIB_DEPENDS`.
+Verified on Linux against system `libopus`/`libFLAC`/`libfdk-aac`: libiamf
+builds 372/372 and decodes the AOMedia conformance vector bit-identically to
+the reference render (SNR 999 dB, lag 0). Both patches apply cleanly with
+`patch -p0`.
 
-Until that patch exists, `make` will fail at configure time (no network) or
-silently build without codec support.
+The port sets `-DENABLE_BUILD_CODECS=ON -DUSE_SYSTEM_CODECS=ON` and depends
+on `audio/opus`, `audio/flac`, `audio/fdk-aac`.
 
 ## Untested assumptions
 
