@@ -22,7 +22,9 @@ from PySide6.QtWidgets import (
 )
 
 LAYOUTS = ["Binaural", "Stereo", "5.1", "5.1.2", "5.1.4", "7.1.4"]
+BITS = ["16", "24", "32"]
 FILTER = "Audio (*.iamf *.mp4 *.m4a *.mov);;All files (*)"
+SAMPLE = Path("/usr/share/iamfplay/sample.iamf")
 
 
 def kde_palette():
@@ -87,16 +89,24 @@ class Window(QMainWindow):
         super().__init__()
         self.setWindowTitle("iamfplay")
         self.resize(720, 420)
+        self.setAcceptDrops(True)
         self.proc = None
 
         self.path = QLineEdit()
         self.path.setReadOnly(True)
-        self.path.setPlaceholderText("no file selected")
+        self.path.setPlaceholderText("no file selected — drop one here")
         browse = QPushButton("Open…")
         browse.clicked.connect(self.browse)
+        sample = QPushButton("Sample")
+        sample.setToolTip("Load the bundled conformance stream")
+        sample.setEnabled(SAMPLE.exists())
+        sample.clicked.connect(lambda: self.set_file(str(SAMPLE)))
 
         self.layout_box = QComboBox()
         self.layout_box.addItems(LAYOUTS)
+        self.bits_box = QComboBox()
+        self.bits_box.addItems(BITS)
+        self.bits_box.setCurrentText("16")
         self.sink_box = QComboBox()
         self.sink_box.addItem("Default output", "")
         for s in sinks():
@@ -105,6 +115,9 @@ class Window(QMainWindow):
         self.play = QPushButton("Play")
         self.play.setEnabled(False)
         self.play.clicked.connect(self.toggle)
+        self.save = QPushButton("Save WAV…")
+        self.save.setEnabled(False)
+        self.save.clicked.connect(self.save_wav)
         self.elapsed = QLabel("0:00")
         self.elapsed.setMinimumWidth(48)
         self.elapsed.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
@@ -119,11 +132,15 @@ class Window(QMainWindow):
 
         file_row = QHBoxLayout()
         file_row.addWidget(self.path, 1)
+        file_row.addWidget(sample)
         file_row.addWidget(browse)
 
         opt_row = QHBoxLayout()
         opt_row.addWidget(QLabel("Layout"))
         opt_row.addWidget(self.layout_box)
+        opt_row.addSpacing(12)
+        opt_row.addWidget(QLabel("Bits"))
+        opt_row.addWidget(self.bits_box)
         opt_row.addSpacing(12)
         opt_row.addWidget(QLabel("Output"))
         opt_row.addWidget(self.sink_box, 1)
@@ -132,6 +149,7 @@ class Window(QMainWindow):
         play_row.addWidget(self.play)
         play_row.addWidget(self.bar, 1)
         play_row.addWidget(self.elapsed)
+        play_row.addWidget(self.save)
 
         central = QWidget()
         box = QVBoxLayout(central)
@@ -146,8 +164,41 @@ class Window(QMainWindow):
     def browse(self):
         name, _ = QFileDialog.getOpenFileName(self, "Open IAMF or MP4", "", FILTER)
         if name:
-            self.path.setText(name)
-            self.play.setEnabled(True)
+            self.set_file(name)
+
+    def set_file(self, name):
+        self.path.setText(name)
+        self.play.setEnabled(True)
+        self.save.setEnabled(True)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        urls = event.mimeData().urls()
+        if urls:
+            self.set_file(urls[0].toLocalFile())
+            event.acceptProposedAction()
+
+    def save_wav(self):
+        name, _ = QFileDialog.getSaveFileName(
+            self, "Save as WAV", str(Path.home() / "iamf.wav"), "WAV (*.wav)")
+        if not name:
+            return
+        cmd = ["iamfplay", self.path.text(), "--out", name,
+               "--bits", self.bits_box.currentText()]
+        layout = self.layout_box.currentText()
+        if layout != "Binaural":
+            cmd += ["--layout", layout]
+        self.log.clear()
+        self.log.appendPlainText("$ " + " ".join(cmd))
+        self.save.setEnabled(False)
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self.read)
+        self.proc.finished.connect(self.done)
+        self.proc.start(cmd[0], cmd[1:])
 
     def toggle(self):
         if self.proc:
@@ -156,7 +207,8 @@ class Window(QMainWindow):
             self.start()
 
     def start(self):
-        cmd = ["iamfplay", self.path.text(), "--progress"]
+        cmd = ["iamfplay", self.path.text(), "--progress",
+               "--bits", self.bits_box.currentText()]
         layout = self.layout_box.currentText()
         if layout != "Binaural":
             cmd += ["--layout", layout]
@@ -197,6 +249,7 @@ class Window(QMainWindow):
         self.proc = None
         self.play.setText("Play")
         self.bar.hide()
+        self.save.setEnabled(bool(self.path.text()))
 
 
 def main():
@@ -212,8 +265,7 @@ def main():
         app.setPalette(pal)
     win = Window()
     if len(sys.argv) > 1:
-        win.path.setText(sys.argv[1])
-        win.play.setEnabled(True)
+        win.set_file(sys.argv[1])
     win.show()
     sys.exit(app.exec())
 
