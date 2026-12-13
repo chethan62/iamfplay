@@ -10,7 +10,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     container:
-      image: ghcr.io/chethan62/iamfplay-ci:latest
+      # Pinned by digest: :latest can be repointed at any time, which would
+      # silently change the toolchain under a green build. Bump this after
+      # ci-image publishes a new digest (the workflow prints it).
+      image: ghcr.io/chethan62/iamfplay-ci@sha256:3b7dc228dd3195f7313866921e5f4b021834f7ba77bb93665ab70e40875d8aac
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -33,13 +36,13 @@ jobs:
           git -C pffft archive 2a19584 | tar -x -C ../pffft-v1
 
       # ~10 min of absl/eigen/pffft/libiamf compile, keyed on the pinned tag.
-      # The Dockerfile hash keeps it separate per toolchain: a build dir made
-      # with the old image's compiler/glibc is not reusable, and CMakeCache
+      # Keyed on this workflow file, which carries the pinned image digest: a
+      # build dir made with another toolchain is not reusable, and CMakeCache
       # also bakes in the workspace path (/__w/... inside a job container).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: libiamf/code/build
-          key: libiamf-${{ env.LIBIAMF_REF }}-${{ runner.os }}-${{ hashFiles('ci/Dockerfile') }}
+          key: libiamf-${{ env.LIBIAMF_REF }}-${{ runner.os }}-${{ hashFiles('.github/workflows/build.yml') }}
 
       - name: libiamf build
         run: |

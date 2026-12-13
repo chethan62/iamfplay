@@ -22,7 +22,16 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        id: build
         with:
           context: ci
           push: true
           tags: ghcr.io/${{ github.repository }}-ci:latest
+
+      # Copy this into build.yml's container.image to adopt the new image.
+      - name: digest
+        run: |
+          echo "### Pin this digest in build.yml" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "ghcr.io/${{ github.repository }}-ci@${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
