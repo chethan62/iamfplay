@@ -1,0 +1,89 @@
+# iamfplay
+
+Open-source IAMF (Immersive Audio Model and Formats) player for Linux: decodes
+raw `.iamf` or MP4 (plain and fragmented) with the AOMedia reference decoder and
+plays through PipeWire, binaural by default. This is the playback half of an open Dolby Atmos alternative — the
+format, decoder and renderer are AOMedia's; this is the missing Linux sink.
+
+```
+iamfplay file.iamf                      # binaural to the default sink
+iamfplay movie.mp4                      # MP4 / fMP4 works the same way
+iamfplay file.iamf --layout 7.1.4       # render to speakers
+iamfplay file.iamf --target my-sink     # pick a PipeWire sink by node name
+iamfplay file.iamf --out out.wav        # write a WAV instead of playing
+```
+
+Options: `--binaural` (default), `--ss N` (sound system 0–14), `--layout
+mono|stereo|5.1|5.1.2|5.1.4|7.1.4`, `--bits 16|24|32`, `--rate HZ` (default
+48000), `--mix ID`, `--target NODE`, `--out FILE.wav`.
+
+## Making an IAMF from a movie
+
+```
+./mkiamf movie.mkv            # -> movie.iamf next to it
+./mkiamf movie.mkv out.iamf
+./mkiamf ~/Downloads          # whole folder, recursive
+./mkiamf -j 4 ~/Downloads     # ... 4 encodes at a time
+```
+
+Batch mode walks the folder for mkv/mp4/m4v/mov/avi/webm/ts, skips any video
+that already has a `.iamf` beside it (so it resumes), keeps going after a
+failure, and ends with `batch: N converted, N skipped, N failed` (exit 1 if
+anything failed). `-j N` runs N encodes concurrently (default `nproc`); each job gets
+its own temp dir, so the only shared resource is CPU.
+
+Picks the track with the most channels, extracts 24-bit/48 kHz WAV, and encodes
+with iamf-tools. Layout picks the template (stereo / 5.1 / 5.1.2 / 7.1.4);
+anything else is downmixed to 5.1. Needs `encoder_main` built (below).
+
+## Build
+
+Needs libiamf built first (see below), then:
+
+```
+cmake -S . -B build -G Ninja && ninja -C build
+./test.sh          # decodes a conformance vector, asserts SNR > 100 dB
+```
+
+## Building libiamf (the fiddly part)
+
+```
+git clone --depth 1 https://github.com/AOMediaCodec/libiamf
+cd libiamf && git submodule update --init --depth 1     # oar renderer
+```
+
+Two upstream breakages to work around:
+
+1. The OAR renderer fetches **pffft from bitbucket**, which no longer serves
+   anonymous git. Use the GitHub mirror at a commit that still has `pffft.c`
+   at the repo root:
+   ```
+   git clone https://github.com/marton78/pffft && git -C pffft archive 2a19584 | tar -x -C ../pffft-v1
+   ```
+2. gcc 16 + `-fPIC` rejects pffft's `always_inline` ("body can be overwritten
+   at link time"). Configure with `-DCMAKE_C_FLAGS=-fno-semantic-interposition`.
+
+```
+cmake -S code -B code/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DIAMF_TEST_TOOL=ON -DFETCHCONTENT_SOURCE_DIR_PFFFT=$PWD/../pffft-v1 \
+      -DCMAKE_C_FLAGS=-fno-semantic-interposition
+ninja -C code/build
+```
+
+## Design
+
+- `src/main.c` — argument parsing, MP4-vs-raw sniffing (`ftyp` at offset 4),
+  and the two decode loops.
+- `mkiamf` — the movie → `.iamf` wrapper (ffmpeg extract + iamf-tools encode).
+- `src/sink.c` — output backends behind one struct: a PipeWire stream
+  (thread loop, RT process callback) and a WAV writer for tests. The two share
+  a single-producer/single-consumer byte ring; the producer polls when full so
+  the RT callback never takes a lock.
+- Decoding and rendering (including binaural) are libiamf's; nothing is
+  reimplemented here. MP4 demuxing compiles libiamf's own reader
+  (`test/tools/iamfdec/src/mp4*.c`) straight from the source tree — no copy,
+  no ffmpeg.
+
+## Not done yet
+
+- Seek/pause, head tracking from a real IMU, HRTF personalisation.

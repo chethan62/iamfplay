@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# mkiamf - movie.mkv -> movie.iamf
+#
+#   mkiamf movie.mkv [out.iamf]     one file
+#   mkiamf ~/Downloads              every video in a folder (skips existing .iamf)
+#   mkiamf -j 4 ~/Downloads         ... with 4 encodes at a time
+#
+# Picks the audio track with the most channels, extracts it to 24-bit WAV at
+# 48 kHz, and encodes it with iamf-tools. Channel layout decides the template;
+# anything that is not stereo / 5.1 / 5.1.2 / 7.1.4 is downmixed to 5.1.
+set -uo pipefail
+
+IAMF_TOOLS=${IAMF_TOOLS:-$HOME/Documents/iamf/iamf-tools}
+ENC=${ENC:-$IAMF_TOOLS/build/src/build-iamf/encoder_main}
+TPL=${TPL:-$IAMF_TOOLS/iamf/cli/textproto_templates}
+
+convert_one() {
+  local in=$1 out=$2 best idx rest layout tpl n work name
+  [ -f "$in" ] || { echo "mkiamf: no such file: $in" >&2; return 1; }
+
+  # stream with the most channels: "index,channels,layout"
+  best=$(ffprobe -v error -select_streams a \
+           -show_entries stream=index,channels,channel_layout -of csv=p=0 "$in" \
+         | sort -t, -k2 -rn | head -1)
+  [ -n "$best" ] || { echo "mkiamf: no audio stream in $in" >&2; return 1; }
+  idx=${best%%,*}
+  rest=${best#*,}
+  layout=${rest#*,}
+
+  case $layout in
+    *5.1.2*) tpl=5dot1dot2; n=8 ;;
+    *7.1.4*) tpl=7dot1dot4; n=12 ;;
+    stereo)  tpl=stereo;    n=2 ;;
+    *)       tpl=5dot1;     n=6 ;;
+  esac
+
+  work=$(mktemp -d)
+  name=$(basename "${out%.iamf}")
+
+  if ! ffmpeg -v error -y -i "$in" -map "0:$idx" -c:a pcm_s24le -ar 48000 \
+              -ac "$n" "$work/$name.wav"; then
+    echo "mkiamf: audio extract failed: $in" >&2
+    rm -rf "$work"
+    return 1
+  fi
+
+  sed -e "s/file_name_prefix: \"TEMPLATE\"/file_name_prefix: \"$name\"/" \
+      -e "s/wav_filename: \"TEMPLATE_[a-z0-9]*\.wav\"/wav_filename: \"$name.wav\"/" \
+      "$TPL/${tpl}_opus.textproto" > "$work/$name.textproto"
+
+  "$ENC" --user_metadata_filename="$work/$name.textproto" \
+         --input_wav_directory="$work" \
+         --output_iamf_directory="$(cd "$(dirname "$out")" && pwd)" >/dev/null 2>&1
+  rm -rf "$work"
+
+  [ -f "$out" ] || { echo "mkiamf: encoder produced nothing for $in" >&2; return 1; }
+  echo "$out"
+}
+
+[ -x "$ENC" ] || { echo "mkiamf: encoder not found at $ENC" >&2; exit 1; }
+
+jobs=$(nproc 2>/dev/null || echo 1)
+if [ "${1:-}" = "-j" ]; then
+  jobs=${2:-}
+  case $jobs in '' | *[!0-9]* | 0) echo "mkiamf: -j needs a positive number" >&2; exit 2 ;; esac
+  shift 2
+fi
+
+in=${1:?usage: mkiamf [-j N] <movie|folder> [out.iamf]}
+[ -e "$in" ] || { echo "mkiamf: no such file: $in" >&2; exit 1; }
+
+if [ ! -d "$in" ]; then
+  convert_one "$in" "${2:-${in%.*}.iamf}"
+  exit $?
+fi
+
+mapfile -d '' files < <(
+  find "$in" -type f \
+    \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' \
+       -o -iname '*.avi' -o -iname '*.webm' -o -iname '*.ts' \) -print0 | sort -z)
+
+res=$(mktemp)
+trap 'rm -f "$res"' EXIT
+running=0 skip=0
+for f in "${files[@]}"; do
+  out="${f%.*}.iamf"
+  if [ -e "$out" ]; then
+    skip=$((skip + 1))
+    continue
+  fi
+  ( convert_one "$f" "$out" >/dev/null 2>&1 && echo "ok $out" || echo "fail $f" ) >>"$res" &
+  running=$((running + 1))
+  if [ "$running" -ge "$jobs" ]; then
+    wait -n
+    running=$((running - 1))
+  fi
+done
+wait
+
+ok=$(grep -c '^ok ' "$res" || true)
+fail=$(grep -c '^fail ' "$res" || true)
+grep '^ok ' "$res" | cut -d' ' -f2-
+grep '^fail ' "$res" | cut -d' ' -f2- | sed 's/^/FAILED: /' >&2
+echo "batch: $ok converted, $skip skipped, $fail failed"
+[ "$fail" -eq 0 ]
