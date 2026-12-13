@@ -9,16 +9,13 @@ jobs:
   conformance:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    container:
+      image: ghcr.io/chethan62/iamfplay-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            cmake ninja-build pkg-config libpipewire-0.3-dev \
-            libopus-dev libflac-dev libexpat1-dev libeigen3-dev \
-            python3-numpy python3-soundfile
 
       - name: libiamf sources
         run: |
