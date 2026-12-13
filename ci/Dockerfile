@@ -1,5 +1,5 @@
 # CI image for iamfplay: everything `apt-get install` used to fetch on every run.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 # Without a UTF-8 locale, cmake's tar extraction dies on non-ASCII paths in
 # the flac tarball ("Pathname can't be converted from UTF-8 to current locale").
