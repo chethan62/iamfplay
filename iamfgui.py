@@ -27,6 +27,7 @@ FILTER = "Audio (*.iamf *.mp4 *.m4a *.mov);;All files (*)"
 SAMPLES = [
     ("Object (1OA)", Path("/usr/share/iamfplay/sample-object.iamf")),
     ("7.1.4 immersive", Path("/usr/share/iamfplay/sample-7.1.4.iamf")),
+    ("Movie trailer (5.1)", Path("/usr/share/iamfplay/sample-trailer.iamf")),
     ("Stereo conformance", Path("/usr/share/iamfplay/sample.iamf")),
 ]
 

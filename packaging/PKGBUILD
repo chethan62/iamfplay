@@ -10,7 +10,7 @@ depends=('pipewire' 'pipewire-audio' 'ffmpeg' 'pyside6' 'python' 'opus' 'flac' '
 makedepends=('git' 'cmake' 'ninja' 'pkgconf')
 source=("libiamf::git+https://github.com/AOMediaCodec/libiamf.git#tag=v2.0.1"
         "pffft::git+https://github.com/marton78/pffft.git#commit=2a1958411fc6d1bae7b2a3e21b61fbba3bf3618e"
-        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=4654f1c"
+        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=cb594db"
         "use-system-codecs-dep_codecs.patch"
         "use-system-codecs-code.patch")
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
@@ -76,6 +76,12 @@ package() {
     "$pkgdir/usr/share/iamfplay/sample-7.1.4.iamf"
   install -Dm644 "$srcdir/iamfplay/samples/object-1oa.iamf" \
     "$pkgdir/usr/share/iamfplay/sample-object.iamf"
+  # Optional: built locally by samples/make-trailer.sh from a film you own,
+  # so it is never in the repo and may be absent.
+  if [ -f "$srcdir/iamfplay/samples/trailer-5.1.iamf" ]; then
+    install -Dm644 "$srcdir/iamfplay/samples/trailer-5.1.iamf" \
+      "$pkgdir/usr/share/iamfplay/sample-trailer.iamf"
+  fi
   install -Dm644 "$startdir/README.install" \
     "$pkgdir/usr/share/doc/$pkgname/README"
 }

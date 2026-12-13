@@ -1,5 +1,8 @@
 build/
 
+# Built locally from a film you own; never committed (copyright).
+samples/trailer-5.1.iamf
+
 # makepkg work dirs (cloned sources, staging, packages)
 packaging/src/
 packaging/pkg/
