@@ -67,6 +67,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Qt system libs
+        run: |
+          # The PySide6 wheel bundles Qt but not EGL/GL/fontconfig.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1
+
       # Ubuntu 24.04 has no PySide6 package, so pull it into a venv. If it
       # will not import (or Qt cannot build a QApplication headless) the GUI
       # step is skipped rather than failing the build.
