@@ -99,6 +99,27 @@ if command -v ffmpeg >/dev/null 2>&1 && [ -x "$here/mkiamf" ]; then
   fi
   grep -q "ff: detail line" "$d/flog" ||
     { cat "$d/flog"; echo "--verbose did not print ffmpeg output"; exit 1; }
+  # Real corrupt file (no shims): ffprobe sees the audio stream, ffmpeg fails.
+  # A WAV whose fmt chunk claims 65 channels does it - ffmpeg refuses the PCM.
+  mkdir -p "$d/bad"
+  python3 - "$d/tone.wav" "$d/bad/bad65.wav" <<'EOF'
+import sys
+d = bytearray(open(sys.argv[1], 'rb').read())
+fmt = d.find(b'fmt ')
+assert fmt > 0 and d[:4] == b'RIFF' and d[fmt + 8:fmt + 10] == b'\x01\x00'
+d[fmt + 10:fmt + 12] = (65).to_bytes(2, 'little')
+open(sys.argv[2], 'wb').write(d)
+EOF
+  if "$here/mkiamf" -v "$d/bad" 2>"$d/rlog"; then
+    echo "mkiamf should fail on the 65-channel wav"; exit 1
+  fi
+  grep -q "mkiamf: ffmpeg output for $d/bad/bad65.wav:" "$d/rlog" &&
+    grep -q "Invalid PCM packet" "$d/rlog" &&
+    grep -q "FAILED: $d/bad/bad65.wav :: ffmpeg extract:" "$d/rlog" || {
+    cat "$d/rlog"
+    echo "real corrupt-file verbose log missing"
+    exit 1
+  }
   rm -rf "$d"
 fi
 echo PASS
