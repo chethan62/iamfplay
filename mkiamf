@@ -74,22 +74,29 @@ if [ ! -d "$in" ]; then
   exit $?
 fi
 
+# No extension list: anything with an audio stream ffmpeg can read (any
+# container, audio-only, no suffix at all) is a candidate; the rest is ignored.
+has_audio() {
+  ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$1" \
+    2>/dev/null | grep -q .
+}
+
 mapfile -d '' files < <(
-  find "$in" -type f \
-    \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' \
-       -o -iname '*.avi' -o -iname '*.webm' -o -iname '*.ts' \
-       -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.mp3' -o -iname '*.m4a' \
-       -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.aac' \) -print0 | sort -z)
+  find "$in" -type f ! -iname '*.iamf' -print0 | sort -z)
 
 res=$(mktemp)
 trap 'rm -f "$res"' EXIT
 running=0 skip=0
 for f in "${files[@]}"; do
-  out="${f%.*}.iamf"
+  case ${f##*/} in
+    *.*) out="${f%.*}.iamf" ;;
+    *)   out="$f.iamf" ;;
+  esac
   if [ -e "$out" ]; then
     skip=$((skip + 1))
     continue
   fi
+  has_audio "$f" || continue
   ( convert_one "$f" "$out" >/dev/null 2>&1 && echo "ok $out" || echo "fail $f" ) >>"$res" &
   running=$((running + 1))
   if [ "$running" -ge "$jobs" ]; then
