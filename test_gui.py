@@ -177,17 +177,25 @@ class PackageManifestTests(unittest.TestCase):
                            capture_output=True, text=True)
         if r.returncode != 0:
             self.skipTest("iamfplay is not installed as a package")
-        return {p for p in r.stdout.splitlines()
-                if p.startswith("/usr/share/iamfplay/") and not p.endswith("/")}
+        return {p for p in r.stdout.splitlines() if not p.endswith("/")}
 
     def test_no_stray_samples(self):
         owned = self.owned()
-        self.assertTrue(owned, "package owns no samples")
+        samples = {p for p in owned if p.startswith("/usr/share/iamfplay/")}
+        self.assertTrue(samples, "package owns no samples")
         disk = {str(p) for p in Path("/usr/share/iamfplay").glob("*")
                 if p.is_file()}
         # sample-trailer.iamf is built from the user's own film, never packaged.
-        stray = disk - owned - {"/usr/share/iamfplay/sample-trailer.iamf"}
+        stray = disk - samples - {"/usr/share/iamfplay/sample-trailer.iamf"}
         self.assertFalse(stray, f"files not in the package manifest: {sorted(stray)}")
+
+    def test_binary_and_lib_paths_owned(self):
+        owned = self.owned()
+        for p in ("/usr/bin/iamfplay", "/usr/bin/iamfgui", "/usr/bin/mkiamf",
+                  "/usr/lib/libiamf.so"):
+            with self.subTest(path=p):
+                self.assertTrue(Path(p).is_file(), f"{p} missing on disk")
+                self.assertIn(p, owned, f"{p} is not owned by the package")
 
     def test_installed_files_match_package_checksums(self):
         self.owned()
