@@ -14,3 +14,4 @@ packaging/*.tar.*
 
 # Byte-compiled GUI cache (tracked by mistake earlier)
 __pycache__/
+.venv/

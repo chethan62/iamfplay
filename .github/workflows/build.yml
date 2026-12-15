@@ -60,3 +60,28 @@ jobs:
 
       - name: conformance
         run: ./test.sh "$PWD/libiamf/tests"
+
+  gui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Ubuntu 24.04 has no PySide6 package, so pull it into a venv. If it
+      # will not import (or Qt cannot build a QApplication headless) the GUI
+      # step is skipped rather than failing the build.
+      - name: PySide6
+        id: pyside
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q PySide6-Essentials || true
+          if QT_QPA_PLATFORM=offscreen .venv/bin/python -c \
+              'import PySide6.QtWidgets as w; w.QApplication([])' 2>/dev/null; then
+            echo have=1 >> "$GITHUB_OUTPUT"
+          else
+            echo have=0 >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: GUI tests
+        if: steps.pyside.outputs.have == '1'
+        run: QT_QPA_PLATFORM=offscreen .venv/bin/python test_gui.py -v
