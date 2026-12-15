@@ -16,8 +16,8 @@ from pathlib import Path
 from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QColor, QKeySequence, QPalette, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
-    QMainWindow, QMenu, QPlainTextEdit, QProgressBar, QPushButton,
+    QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
+    QLineEdit, QMainWindow, QMenu, QPlainTextEdit, QProgressBar, QPushButton,
     QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -27,6 +27,7 @@ FILTER = "Audio (*.iamf *.mp4 *.m4a *.mov);;All files (*)"
 SAMPLES = [
     ("Object (1OA)", Path("/usr/share/iamfplay/sample-object.iamf")),
     ("7.1.4 immersive", Path("/usr/share/iamfplay/sample-7.1.4.iamf")),
+    ("5.1 surround", Path("/usr/share/iamfplay/sample-5.1.iamf")),
     ("Movie trailer (5.1)", Path("/usr/share/iamfplay/sample-trailer.iamf")),
     ("Stereo conformance", Path("/usr/share/iamfplay/sample.iamf")),
 ]
@@ -157,10 +158,13 @@ class Window(QMainWindow):
         opt_row.addWidget(QLabel("Output"))
         opt_row.addWidget(self.sink_box, 1)
 
+        self.loop = QCheckBox("Repeat")
+        self.loop.setToolTip("Play again when it ends")
         play_row = QHBoxLayout()
         play_row.addWidget(self.play)
         play_row.addWidget(self.bar, 1)
         play_row.addWidget(self.elapsed)
+        play_row.addWidget(self.loop)
         play_row.addWidget(self.save)
 
         central = QWidget()
@@ -277,6 +281,10 @@ class Window(QMainWindow):
     def done(self, code, _status):
         self.log.appendPlainText(f"exit {code}")
         self.proc = None
+        if (self.loop.isChecked() and code == 0
+                and _status == QProcess.NormalExit and self.path.text()):
+            self.start()             # Repeat: start the next pass
+            return
         self.play.setText("Play")
         self.bar.hide()
         self.save.setEnabled(bool(self.path.text()))

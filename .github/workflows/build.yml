@@ -101,6 +101,8 @@ jobs:
             /usr/share/iamfplay/sample-object.iamf
           sudo install -Dm644 samples/immersive-7.1.4.iamf \
             /usr/share/iamfplay/sample-7.1.4.iamf
+          sudo install -Dm644 samples/5.1-surround.iamf \
+            /usr/share/iamfplay/sample-5.1.iamf
           # The conformance vector is a data file in libiamf's tests dir: a
           # blob-filtered sparse clone fetches ~2 MB, no build needed.
           git clone --depth 1 --branch "$LIBIAMF_REF" --filter=blob:none \

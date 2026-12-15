@@ -80,10 +80,30 @@ class MenuTests(WindowFixture):
         btn = next(b for b in self.win.findChildren(QToolButton)
                    if b.text() == "Sample")
         acts = {a.text(): a for a in btn.menu().actions()}
-        for label in ("Object (1OA)", "7.1.4 immersive", "Stereo conformance"):
+        for label in ("Object (1OA)", "7.1.4 immersive", "5.1 surround",
+                      "Stereo conformance"):
             with self.subTest(label=label):
                 self.assertTrue(acts[label].isEnabled(),
                                 f"{label} entry disabled: sample missing")
+
+    def test_repeat_restarts_playback(self):
+        from PySide6.QtCore import QProcess
+        sample = first_sample(self.g)
+        if sample is None:
+            self.skipTest("no sample installed")
+        self.win.set_file(str(sample))
+        self.win.loop.setChecked(True)
+        self.win.done(0, QProcess.NormalExit)   # a clean end
+        self.assertIsNotNone(self.win.proc, "Repeat should restart playback")
+
+    def test_no_repeat_stays_stopped(self):
+        from PySide6.QtCore import QProcess
+        sample = first_sample(self.g)
+        if sample is None:
+            self.skipTest("no sample installed")
+        self.win.set_file(str(sample))
+        self.win.done(0, QProcess.NormalExit)
+        self.assertIsNone(self.win.proc)
 
     def test_picking_a_sample_loads_it(self):
         from PySide6.QtWidgets import QToolButton

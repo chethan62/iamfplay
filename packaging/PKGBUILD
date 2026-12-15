@@ -76,6 +76,8 @@ package() {
     "$pkgdir/usr/share/iamfplay/sample-7.1.4.iamf"
   install -Dm644 "$srcdir/iamfplay/samples/object-1oa.iamf" \
     "$pkgdir/usr/share/iamfplay/sample-object.iamf"
+  install -Dm644 "$srcdir/iamfplay/samples/5.1-surround.iamf" \
+    "$pkgdir/usr/share/iamfplay/sample-5.1.iamf"
   # Optional: built locally by samples/make-trailer.sh from a film you own,
   # so it is never in the repo and may be absent.
   if [ -f "$srcdir/iamfplay/samples/trailer-5.1.iamf" ]; then

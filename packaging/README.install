@@ -6,7 +6,7 @@ Try it
   iamfplay /usr/share/iamfplay/sample-7.1.4.iamf --layout 7.1.4
   iamfplay /usr/share/iamfplay/sample.iamf --out /tmp/sample.wav
 
-Three streams ship with the package:
+Four streams ship with the package:
 
   sample-object.iamf   10 s, object-based (first-order Ambisonics). One
                        plucked arpeggio orbits the listener once every 5 s
@@ -16,11 +16,14 @@ Three streams ship with the package:
                        every 0.5 s while a tone alternates front/back
                        overhead. Best with headphones (binaural) or a
                        surround rig (--layout 7.1.4).
+  sample-5.1.iamf      12 s, 6 channels. An arpeggio walks L R C Ls Rs over
+                       a pad, with a steady LFE. The everyday surround
+                       layout, for a 5.1 rig or binaural.
   sample.iamf          AOMedia's conformance vector (BSD-3-Clause), a short
                        stereo stream that decodes to a known reference, so a
                        working install is easy to confirm.
 
-The GUI's Sample button offers all three.
+The GUI's Sample button offers all four. Tick Repeat to loop a short stream.
 
 Options
 -------
