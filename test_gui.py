@@ -290,10 +290,19 @@ class PackageManifestTests(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+
+
+class SampleTableTests(unittest.TestCase):
+    """README's Bundled samples table vs what is on disk. No pacman needed,
+    so the CI gui job (which installs the samples) runs it too."""
+
+    def setUp(self):
+        self.dir = Path("/usr/share/iamfplay")
+        if not self.dir.is_dir():
+            self.skipTest("samples not installed")
+
     def test_readme_sample_sizes_match_installed(self):
-        """The Bundled samples table lists the real installed byte sizes."""
         import re
-        owned = self.owned()
         readme = (HERE / "README.md").read_text()
         section = readme.split("## Bundled samples", 1)[1].split("\n## ", 1)[0]
         rows = re.findall(r"^\| `([^`]+\.iamf)` \| ([\d,]+) B \|", section,
@@ -301,17 +310,15 @@ class PackageManifestTests(unittest.TestCase):
         self.assertTrue(rows, "no sized rows in the Bundled samples table")
         for name, size in rows:
             with self.subTest(file=name):
-                path = Path("/usr/share/iamfplay") / name
+                path = self.dir / name
                 self.assertTrue(path.is_file(), f"{name} not installed")
                 self.assertEqual(int(size.replace(",", "")), path.stat().st_size,
                                  f"README size for {name} is stale")
-        # No packaged sample missing from the table (the optional local
+        # No installed sample missing from the table (the optional local
         # trailer is never listed).
-        packaged = {p for p in owned
-                    if p.startswith("/usr/share/iamfplay/")
-                    and "trailer" not in p}
-        listed = {f"/usr/share/iamfplay/{n}" for n, _ in rows}
-        self.assertEqual(listed, packaged)
+        on_disk = {p.name for p in self.dir.glob("*.iamf")
+                   if "trailer" not in p.name}
+        self.assertEqual({n for n, _ in rows}, on_disk)
 
 
 if __name__ == "__main__":
