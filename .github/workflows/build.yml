@@ -108,6 +108,8 @@ jobs:
           git -C libiamf sparse-checkout set --no-cone 'tests/test_000000_3*'
           sudo install -Dm644 libiamf/tests/test_000000_3.iamf \
             /usr/share/iamfplay/sample.iamf
+          ls -l /usr/share/iamfplay/
+          test -s /usr/share/iamfplay/sample.iamf
 
       - name: GUI tests
         if: steps.pyside.outputs.have == '1'
