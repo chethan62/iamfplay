@@ -77,7 +77,9 @@ fi
 mapfile -d '' files < <(
   find "$in" -type f \
     \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' \
-       -o -iname '*.avi' -o -iname '*.webm' -o -iname '*.ts' \) -print0 | sort -z)
+       -o -iname '*.avi' -o -iname '*.webm' -o -iname '*.ts' \
+       -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.mp3' -o -iname '*.m4a' \
+       -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.aac' \) -print0 | sort -z)
 
 res=$(mktemp)
 trap 'rm -f "$res"' EXIT

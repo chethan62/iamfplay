@@ -55,15 +55,17 @@ reads its stderr, so the CLI stays the single implementation. Needs PySide6
 ```
 ./mkiamf movie.mkv            # -> movie.iamf next to it
 ./mkiamf movie.mkv out.iamf
+./mkiamf song.flac out.iamf   # audio-only works too (wav flac mp3 m4a ogg opus aac)
 ./mkiamf ~/Downloads          # whole folder, recursive
 ./mkiamf -j 4 ~/Downloads     # ... 4 encodes at a time
 ```
 
-Batch mode walks the folder for mkv/mp4/m4v/mov/avi/webm/ts, skips any video
-that already has a `.iamf` beside it (so it resumes), keeps going after a
-failure, and ends with `batch: N converted, N skipped, N failed` (exit 1 if
-anything failed). `-j N` runs N encodes concurrently (default `nproc`); each job gets
-its own temp dir, so the only shared resource is CPU.
+Batch mode walks the folder for videos (mkv/mp4/m4v/mov/avi/webm/ts) and
+audio (wav/flac/mp3/m4a/ogg/opus/aac), skips any file that already has a
+`.iamf` beside it (so it resumes), keeps going after a failure, and ends with
+`batch: N converted, N skipped, N failed` (exit 1 if anything failed). `-j N`
+runs N encodes concurrently (default `nproc`); each job gets its own temp dir,
+so the only shared resource is CPU.
 
 Picks the track with the most channels, extracts 24-bit/48 kHz WAV, and encodes
 with iamf-tools. Layout picks the template (stereo / 5.1 / 5.1.2 / 7.1.4);
