@@ -10,7 +10,7 @@ depends=('pipewire' 'pipewire-audio' 'ffmpeg' 'pyside6' 'python' 'opus' 'flac' '
 makedepends=('git' 'cmake' 'ninja' 'pkgconf')
 source=("libiamf::git+https://github.com/AOMediaCodec/libiamf.git#tag=v2.0.1"
         "pffft::git+https://github.com/marton78/pffft.git#commit=2a1958411fc6d1bae7b2a3e21b61fbba3bf3618e"
-        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=bf9bed0"
+        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=a8d83e3"
         "use-system-codecs-dep_codecs.patch"
         "use-system-codecs-code.patch")
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
