@@ -99,6 +99,10 @@ jobs:
         run: |
           sudo install -Dm644 samples/object-1oa.iamf \
             /usr/share/iamfplay/sample-object.iamf
+          sudo install -Dm644 samples/object-duet-1oa.iamf \
+            /usr/share/iamfplay/sample-object-duet.iamf
+          sudo install -Dm644 samples/object-3oa.iamf \
+            /usr/share/iamfplay/sample-object-3oa.iamf
           sudo install -Dm644 samples/immersive-7.1.4.iamf \
             /usr/share/iamfplay/sample-7.1.4.iamf
           sudo install -Dm644 samples/5.1-surround.iamf \

@@ -6,12 +6,20 @@ Try it
   iamfplay /usr/share/iamfplay/sample-7.1.4.iamf --layout 7.1.4
   iamfplay /usr/share/iamfplay/sample.iamf --out /tmp/sample.wav
 
-Four streams ship with the package:
+Six streams ship with the package:
 
   sample-object.iamf   10 s, object-based (first-order Ambisonics). One
                        plucked arpeggio orbits the listener once every 5 s
                        at 40 degrees elevation. The renderer places it, so
                        it works on any output - headphones or 5.1.
+  sample-object-duet.iamf
+                       12 s, first-order Ambisonics with two objects: a high
+                       arpeggio orbiting clockwise at 25 degrees up while a
+                       low one orbits counter-clockwise 10 degrees down.
+  sample-object-3oa.iamf
+                       12 s, third-order Ambisonics (16 channels). Chimes
+                       orbit once per 6 s while rising and falling 35
+                       degrees. Higher order sharpens localisation.
   sample-7.1.4.iamf    12 s, 12 channels. A source steps around the ring
                        every 0.5 s while a tone alternates front/back
                        overhead. Best with headphones (binaural) or a
@@ -23,7 +31,7 @@ Four streams ship with the package:
                        stereo stream that decodes to a known reference, so a
                        working install is easy to confirm.
 
-The GUI's Sample button offers all four. Tick Repeat to loop a short stream.
+The GUI's Sample button offers all six. Tick Repeat to loop a short stream.
 
 Options
 -------

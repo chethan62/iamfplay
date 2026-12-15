@@ -10,7 +10,7 @@ depends=('pipewire' 'pipewire-audio' 'ffmpeg' 'pyside6' 'python' 'opus' 'flac' '
 makedepends=('git' 'cmake' 'ninja' 'pkgconf')
 source=("libiamf::git+https://github.com/AOMediaCodec/libiamf.git#tag=v2.0.1"
         "pffft::git+https://github.com/marton78/pffft.git#commit=2a1958411fc6d1bae7b2a3e21b61fbba3bf3618e"
-        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=27a76e3"
+        "iamfplay::git+https://github.com/chethan62/iamfplay.git#commit=f11c42b"
         "use-system-codecs-dep_codecs.patch"
         "use-system-codecs-code.patch")
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
@@ -76,6 +76,10 @@ package() {
     "$pkgdir/usr/share/iamfplay/sample-7.1.4.iamf"
   install -Dm644 "$srcdir/iamfplay/samples/object-1oa.iamf" \
     "$pkgdir/usr/share/iamfplay/sample-object.iamf"
+  install -Dm644 "$srcdir/iamfplay/samples/object-duet-1oa.iamf" \
+    "$pkgdir/usr/share/iamfplay/sample-object-duet.iamf"
+  install -Dm644 "$srcdir/iamfplay/samples/object-3oa.iamf" \
+    "$pkgdir/usr/share/iamfplay/sample-object-3oa.iamf"
   install -Dm644 "$srcdir/iamfplay/samples/5.1-surround.iamf" \
     "$pkgdir/usr/share/iamfplay/sample-5.1.iamf"
   # Optional: built locally by samples/make-trailer.sh from a film you own,
