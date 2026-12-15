@@ -75,14 +75,15 @@ class MenuTests(WindowFixture):
         for act, (_, path) in zip(btn.menu().actions(), self.g.SAMPLES):
             self.assertEqual(act.isEnabled(), path.exists(), act.text())
 
-    def test_stereo_conformance_is_enabled(self):
+    def test_bundled_entries_are_enabled(self):
         from PySide6.QtWidgets import QToolButton
         btn = next(b for b in self.win.findChildren(QToolButton)
                    if b.text() == "Sample")
-        act = next(a for a in btn.menu().actions()
-                   if a.text() == "Stereo conformance")
-        self.assertTrue(act.isEnabled(),
-                        "sample.iamf is missing: conformance entry disabled")
+        acts = {a.text(): a for a in btn.menu().actions()}
+        for label in ("Object (1OA)", "7.1.4 immersive", "Stereo conformance"):
+            with self.subTest(label=label):
+                self.assertTrue(acts[label].isEnabled(),
+                                f"{label} entry disabled: sample missing")
 
     def test_picking_a_sample_loads_it(self):
         from PySide6.QtWidgets import QToolButton
