@@ -14,8 +14,11 @@ IAMF_TOOLS=${IAMF_TOOLS:-$HOME/Documents/iamf/iamf-tools}
 ENC=${ENC:-$IAMF_TOOLS/build/src/build-iamf/encoder_main}
 TPL=${TPL:-$IAMF_TOOLS/iamf/cli/textproto_templates}
 
+# Last non-empty line of a captured message (the failure reason).
+last_line() { printf '%s\n' "$1" | awk 'NF { l = $0 } END { print l }'; }
+
 convert_one() {
-  local in=$1 out=$2 best idx rest layout tpl n work name
+  local in=$1 out=$2 best idx rest layout tpl n work name msg why
   [ -f "$in" ] || { echo "mkiamf: no such file: $in" >&2; return 1; }
 
   # stream with the most channels: "index,channels,layout"
@@ -37,9 +40,9 @@ convert_one() {
   work=$(mktemp -d)
   name=$(basename "${out%.iamf}")
 
-  if ! ffmpeg -v error -y -i "$in" -map "0:$idx" -c:a pcm_s24le -ar 48000 \
-              -ac "$n" "$work/$name.wav"; then
-    echo "mkiamf: audio extract failed: $in" >&2
+  if ! msg=$(ffmpeg -v error -y -i "$in" -map "0:$idx" -c:a pcm_s24le \
+                  -ar 48000 -ac "$n" "$work/$name.wav" 2>&1); then
+    echo "mkiamf: ffmpeg extract: $(last_line "$msg")" >&2
     rm -rf "$work"
     return 1
   fi
@@ -50,10 +53,17 @@ convert_one() {
 
   "$ENC" --user_metadata_filename="$work/$name.textproto" \
          --input_wav_directory="$work" \
-         --output_iamf_directory="$(cd "$(dirname "$out")" && pwd)" >/dev/null 2>&1
+         --output_iamf_directory="$(cd "$(dirname "$out")" && pwd)" \
+         >"$work/enc.log" 2>&1
+  if [ ! -f "$out" ]; then
+    why=$(grep -m1 -iE 'error|fail' "$work/enc.log" 2>/dev/null | cut -c1-200)
+    [ -n "$why" ] ||
+      why=$(grep -v '^[[:space:]]*$' "$work/enc.log" 2>/dev/null | tail -1 | cut -c1-200)
+    rm -rf "$work"
+    echo "mkiamf: encoder: ${why:-produced nothing}" >&2
+    return 1
+  fi
   rm -rf "$work"
-
-  [ -f "$out" ] || { echo "mkiamf: encoder produced nothing for $in" >&2; return 1; }
   echo "$out"
 }
 
@@ -97,7 +107,13 @@ for f in "${files[@]}"; do
     continue
   fi
   has_audio "$f" || continue
-  ( convert_one "$f" "$out" >/dev/null 2>&1 && echo "ok $out" || echo "fail $f" ) >>"$res" &
+  ( msg=$(convert_one "$f" "$out" 2>&1 >/dev/null); rc=$?
+    if [ "$rc" -eq 0 ]; then
+      echo "ok $out"
+    else
+      why=${msg##*$'\n'}; why=${why#mkiamf: }
+      echo "fail $f :: ${why:-exit $rc}"
+    fi ) >>"$res" &
   running=$((running + 1))
   if [ "$running" -ge "$jobs" ]; then
     wait -n

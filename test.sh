@@ -72,4 +72,16 @@ assert snr > 60, "raw seek drifted"
 EOF
   rm -f "$full" "$part" "$paused" "$log"
 fi
+
+# mkiamf batch: a failed encode names the file and the reason.
+if command -v ffmpeg >/dev/null 2>&1 && [ -x "$here/mkiamf" ]; then
+  d=$(mktemp -d)
+  ffmpeg -v error -y -f lavfi -i sine=duration=0.2 -ac 2 "$d/tone.wav"
+  if ENC=/bin/false "$here/mkiamf" "$d" 2>"$d/log"; then
+    echo "mkiamf batch should exit 1 with a dead encoder"; exit 1
+  fi
+  grep -qx "FAILED: $d/tone.wav :: encoder: produced nothing" "$d/log" ||
+    { cat "$d/log"; echo "batch failure reason missing"; exit 1; }
+  rm -rf "$d"
+fi
 echo PASS

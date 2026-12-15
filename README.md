@@ -63,8 +63,10 @@ reads its stderr, so the CLI stays the single implementation. Needs PySide6
 Batch mode walks the whole folder and converts anything with an audio stream
 that ffmpeg can read — any container, video or audio only, no extension
 needed — skipping files that are not media and any file that already has a
-`.iamf` beside it (so it resumes), keeping going after a failure, and ending
-with `batch: N converted, N skipped, N failed` (exit 1 if anything failed).
+`.iamf` beside it (so it resumes), keeping going after a failure (each one
+printed as `FAILED: <file> :: <reason>`, from ffmpeg's or the encoder's own
+error), and ending with `batch: N converted, N skipped, N failed` (exit 1 if
+anything failed).
 `-j N` runs N encodes concurrently (default `nproc`); each job gets its own
 temp dir, so the only shared resource is CPU.
 
