@@ -17,6 +17,14 @@ sink_t *sink_open_target(sink_kind_t kind, const char *path, uint32_t rate,
 /* Blocks (polls) while the PipeWire ring is full. Returns 0 or -1. */
 int sink_write(sink_t *s, const void *pcm, uint32_t frames);
 
+/* Deactivate/reactivate the PipeWire stream: the device stops pulling, so no
+ * more of what is queued is played until unpaused. Ignored by the WAV sink. */
+void sink_pause(sink_t *s, int paused);
+
+/* Drop everything queued but not yet played (for a seek), then leave the
+ * stream active unless paused. Ignored by the WAV sink. */
+void sink_flush(sink_t *s, int paused);
+
 /* Wait until everything queued has been consumed by the device. */
 void sink_drain(sink_t *s);
 

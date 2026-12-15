@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Conformance check: decode a libiamf test vector (raw OBU and both MP4
 # layouts) and compare against the reference render. Fails if either input
-# path drifts.
+# path drifts. Followed by seek and pause checks.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 tests=${1:-$here/../libiamf/tests}
@@ -21,4 +21,55 @@ assert snr > 100, "decode does not match the conformance render"
 EOF
   rm -f "$out"
 done
+
+# Seek: --start must land on the frame at that time. test_000003's audio is
+# not periodic, so a wrong offset shows up as SNR loss.
+for vec in test_000003_s.mp4 test_000003_f.mp4; do
+  full=$(mktemp --suffix=.wav); part=$(mktemp --suffix=.wav)
+  "$here/build/iamfplay" "$tests/$vec" --out "$full" 2>/dev/null
+  "$here/build/iamfplay" "$tests/$vec" --start 0.2 --out "$part" 2>/dev/null
+  python3 - "$full" "$part" "$vec" <<'EOF'
+import sys, numpy as np, soundfile as sf
+a, ra = sf.read(sys.argv[1], dtype='float64', always_2d=True)
+b, rb = sf.read(sys.argv[2], dtype='float64', always_2d=True)
+off = round(0.2 * ra)
+assert len(b) == len(a) - off, f"seeked length {len(b)} != {len(a) - off}"
+r, g = a[off:], b
+# the first frame after a seek is a decoder resync (a fade-in); the rest exact
+snr = 10*np.log10(np.sum(r[2000:]**2)/max(np.sum((g[2000:]-r[2000:])**2), 1e-30))
+print(f"{sys.argv[3]:24s} seek SNR {snr:6.1f} dB")
+assert snr > 60, "seek landed in the wrong place"
+EOF
+  rm -f "$full" "$part"
+done
+
+# Raw seek (its OBU index is what makes seeking possible) and pause
+# transparency, on a real sample if one is checked out.
+raw=$here/samples/immersive-7.1.4.iamf
+if [ -f "$raw" ]; then
+  full=$(mktemp --suffix=.wav); part=$(mktemp --suffix=.wav)
+  paused=$(mktemp --suffix=.wav); log=$(mktemp)
+  "$here/build/iamfplay" "$raw" --out "$full" 2>/dev/null
+  "$here/build/iamfplay" "$raw" --start 6 --out "$part" 2>/dev/null
+  (sleep 0.05; echo p; sleep 0.4; echo p) |
+    "$here/build/iamfplay" "$raw" --out "$paused" --progress 2>"$log"
+  if ! grep -q PAUSED "$log" || ! grep -q RESUMED "$log"; then
+    echo "pause was not applied"; exit 1
+  fi
+  cmp -s "$paused" "$full" || { echo "pause changed the output"; exit 1; }
+  python3 - "$full" "$part" "$raw" <<'EOF'
+import sys, numpy as np, soundfile as sf
+a, ra = sf.read(sys.argv[1], dtype='float64', always_2d=True)
+b, rb = sf.read(sys.argv[2], dtype='float64', always_2d=True)
+n, off = len(b), 6 * ra
+best = min(range(max(0, off - 2400), min(off + 2400, len(a) - n) + 1),
+           key=lambda d: float(np.sum((b - a[d:d+n])**2)))
+r = a[best:best+n]
+snr = 10*np.log10(np.sum(r[ra:]**2)/max(np.sum((b[ra:]-r[ra:])**2), 1e-30))
+print(f"{sys.argv[3]:24s} seek SNR {snr:6.1f} dB")
+assert abs(best - off) <= 960, f"seek landed {best - off} samples off"
+assert snr > 60, "raw seek drifted"
+EOF
+  rm -f "$full" "$part" "$paused" "$log"
+fi
 echo PASS

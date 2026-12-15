@@ -18,7 +18,7 @@ from PySide6.QtGui import QColor, QKeySequence, QPalette, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
     QLineEdit, QMainWindow, QMenu, QPlainTextEdit, QProgressBar, QPushButton,
-    QToolButton, QVBoxLayout, QWidget,
+    QSlider, QToolButton, QVBoxLayout, QWidget,
 )
 
 LAYOUTS = ["Binaural", "Stereo", "5.1", "5.1.2", "5.1.4", "7.1.4"]
@@ -130,6 +130,9 @@ class Window(QMainWindow):
         self.play = QPushButton("Play")
         self.play.setEnabled(False)
         self.play.clicked.connect(self.toggle)
+        self.pause = QPushButton("Pause")
+        self.pause.setEnabled(False)
+        self.pause.clicked.connect(self.toggle_pause)
         self.save = QPushButton("Save WAV…")
         self.save.setEnabled(False)
         self.save.clicked.connect(self.save_wav)
@@ -141,6 +144,18 @@ class Window(QMainWindow):
         self.bar.setTextVisible(False)
         self.bar.setRange(0, 0)
         self.bar.hide()
+
+        # Seek is only usable once iamfplay reports DUR (raw streams are
+        # indexed on the fly); the slider is a 0..1000 position within it.
+        self.total = None
+        self.dragging = False
+        self.seek = QSlider(Qt.Horizontal)
+        self.seek.setRange(0, 1000)
+        self.seek.setEnabled(False)
+        self.seek.setToolTip("Seek")
+        self.seek.sliderPressed.connect(self.seek_down)
+        self.seek.sliderReleased.connect(self.seek_up)
+        self.seek.valueChanged.connect(self.seek_preview)
 
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
@@ -164,6 +179,7 @@ class Window(QMainWindow):
         self.loop.setToolTip("Play again when it ends")
         play_row = QHBoxLayout()
         play_row.addWidget(self.play)
+        play_row.addWidget(self.pause)
         play_row.addWidget(self.bar, 1)
         play_row.addWidget(self.elapsed)
         play_row.addWidget(self.loop)
@@ -176,6 +192,7 @@ class Window(QMainWindow):
         box.addLayout(file_row)
         box.addLayout(opt_row)
         box.addLayout(play_row)
+        box.addWidget(self.seek)
         box.addWidget(self.log, 1)
         self.setCentralWidget(central)
 
@@ -203,6 +220,12 @@ class Window(QMainWindow):
         self.setWindowTitle(f"iamfplay — {Path(name).name}")
         self.play.setEnabled(True)
         self.save.setEnabled(True)
+        self.total = None
+        self.seek.setEnabled(False)
+        self.seek.blockSignals(True)
+        self.seek.setValue(0)
+        self.seek.blockSignals(False)
+        self.elapsed.setText("0:00")
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():
@@ -262,15 +285,60 @@ class Window(QMainWindow):
         self.play.setText("Stop")
         self.bar.show()
         self.elapsed.setText("0:00")
+        self.total = None
+        self.seek.setEnabled(False)
+        self.seek.blockSignals(True)
+        self.seek.setValue(0)
+        self.seek.blockSignals(False)
+        self.pause.setEnabled(True)
+        self.pause.setText("Pause")
+
+    def fmt(self, secs):
+        s = f"{int(secs) // 60}:{int(secs) % 60:02d}"
+        if self.total:
+            s += f" / {int(self.total) // 60}:{int(self.total) % 60:02d}"
+        return s
+
+    def on_line(self, line):
+        if line.startswith("POS "):
+            secs = float(line[4:])
+            if not self.dragging:
+                self.elapsed.setText(self.fmt(secs))
+                if self.total:
+                    self.seek.blockSignals(True)
+                    self.seek.setValue(int(secs / self.total * 1000))
+                    self.seek.blockSignals(False)
+        elif line.startswith("DUR "):
+            self.total = float(line[4:])
+            self.seek.setEnabled(self.total > 0 and self.proc is not None)
+            self.elapsed.setText(self.fmt(0))
+        elif line.strip():
+            self.log.appendPlainText(line)
 
     def read(self):
         text = bytes(self.proc.readAllStandardOutput()).decode(errors="replace")
         for line in text.splitlines():
-            if line.startswith("POS "):
-                secs = float(line[4:])
-                self.elapsed.setText(f"{int(secs) // 60}:{int(secs) % 60:02d}")
-            elif line.strip():
-                self.log.appendPlainText(line)
+            self.on_line(line)
+
+    def toggle_pause(self):
+        if not self.proc:
+            return
+        self.proc.write(b"pause\n")
+        paused = self.pause.text() == "Pause"
+        self.pause.setText("Resume" if paused else "Pause")
+
+    def seek_down(self):
+        self.dragging = True
+
+    def seek_preview(self, value):
+        if self.dragging and self.total:
+            self.elapsed.setText(self.fmt(value / 1000 * self.total))
+
+    def seek_up(self):
+        self.dragging = False
+        if self.proc and self.total:
+            t = self.seek.value() / 1000 * self.total
+            self.proc.write(f"seek {t:.3f}\n".encode())
 
     def stop(self):
         p = self.proc
@@ -290,6 +358,9 @@ class Window(QMainWindow):
         self.play.setText("Play")
         self.bar.hide()
         self.save.setEnabled(bool(self.path.text()))
+        self.pause.setEnabled(False)
+        self.pause.setText("Pause")
+        self.seek.setEnabled(False)
 
 
 def main():

@@ -15,7 +15,18 @@ iamfplay file.iamf --out out.wav        # write a WAV instead of playing
 
 Options: `--binaural` (default), `--ss N` (sound system 0–14), `--layout
 mono|stereo|5.1|5.1.2|5.1.4|7.1.4`, `--bits 16|24|32`, `--rate HZ` (default
-48000), `--mix ID`, `--target NODE`, `--out FILE.wav`.
+48000), `--mix ID`, `--start SEC`, `--target NODE`, `--out FILE.wav`.
+
+While playing, stdin takes one command per line: `p` pause/resume, `s SEC`
+(or `seek SEC`) seek, `q` quit. `--progress` also prints `DUR <seconds>` and
+`PAUSED`/`RESUMED` lines on stderr.
+
+Seek goes to the nearest IAMF frame: raw streams are indexed once at start
+(a scan of the OBU headers — one frame is a temporal delimiter plus its
+frame OBUs, or one OBU of each audio-frame type when there is none), MP4
+skips packets through libiamf's demuxer. The decoder is re-created at the
+target, so the first frame after a seek is a short resync fade-in (~20 ms)
+and the first ~0.5 s of rendered content converges on the original.
 
 ## GUI
 
@@ -23,9 +34,10 @@ mono|stereo|5.1|5.1.2|5.1.4|7.1.4`, `--bits 16|24|32`, `--rate HZ` (default
 ./iamfgui.py            # or: iamfgui
 ```
 
-A Qt window: pick a file, choose layout and output sink, Play/Stop, with
-elapsed time and the decoder's log. `desktop/` holds the launcher entry and
-icon:
+A Qt window: pick a file, choose layout and output sink, Play/Stop, Pause
+(Resume), a seek slider and a clock (`elapsed / total` — the slider enables
+once `iamfplay` reports the duration), and the decoder's log. `desktop/` holds
+the launcher entry and icon:
 
 ```
 install -Dm644 desktop/iamfplay.desktop ~/.local/share/applications/iamfplay.desktop
@@ -96,8 +108,8 @@ ninja -C code/build
 - `src/main.c` — argument parsing, MP4-vs-raw sniffing (`ftyp` at offset 4),
   and the two decode loops.
 - `mkiamf` — the movie → `.iamf` wrapper (ffmpeg extract + iamf-tools encode).
-- `iamfgui.py` — Qt front-end; spawns `iamfplay --progress` and parses `POS`
-  lines for the elapsed clock.
+- `iamfgui.py` — Qt front-end; spawns `iamfplay --progress`, reads `POS`/`DUR`
+  lines for the clock and slider, and writes `pause`/`seek SEC` to its stdin.
 - `src/sink.c` — output backends behind one struct: a PipeWire stream
   (thread loop, RT process callback) and a WAV writer for tests. The two share
   a single-producer/single-consumer byte ring; the producer polls when full so
@@ -109,4 +121,4 @@ ninja -C code/build
 
 ## Not done yet
 
-- Seek/pause, head tracking from a real IMU, HRTF personalisation.
+- Head tracking from a real IMU, HRTF personalisation.

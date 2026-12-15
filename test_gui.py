@@ -130,6 +130,92 @@ class MenuTests(WindowFixture):
         self.assertEqual(self.win.windowTitle(), "iamfplay")
 
 
+class FakeProc:
+    """Stands in for a running iamfplay: records what the GUI writes to stdin."""
+
+    def __init__(self):
+        self.written = []
+
+    def write(self, data):
+        self.written.append(bytes(data))
+        return len(data)
+
+    def blockSignals(self, _):
+        pass
+
+    def kill(self):
+        pass
+
+    def waitForFinished(self, _ms):
+        return True
+
+
+class SeekPauseTests(WindowFixture):
+    def playing(self):
+        w = self.win
+        w.proc = FakeProc()
+        w.on_line("DUR 12.000")
+        return w
+
+    def test_seek_disabled_until_duration(self):
+        w = self.win
+        self.assertFalse(w.seek.isEnabled())
+        w.proc = FakeProc()
+        w.on_line("DUR 12.000")
+        self.assertTrue(w.seek.isEnabled())
+        self.assertEqual(w.total, 12.0)
+
+    def test_position_moves_the_slider(self):
+        w = self.playing()
+        w.on_line("POS 6.000")
+        self.assertEqual(w.seek.value(), 500)
+        self.assertEqual(w.elapsed.text(), "0:06 / 0:12")
+
+    def test_drag_previews_then_seeks(self):
+        w = self.playing()
+        w.seek.sliderPressed.emit()
+        w.seek.setValue(250)
+        self.assertEqual(w.elapsed.text(), "0:03 / 0:12")
+        w.on_line("POS 6.000")           # the clock must not fight the drag
+        self.assertEqual(w.seek.value(), 250)
+        w.seek.sliderReleased.emit()
+        self.assertEqual(w.proc.written, [b"seek 3.000\n"])
+
+    def test_no_seek_without_a_process(self):
+        w = self.win
+        w.on_line("DUR 12.000")
+        w.seek.sliderReleased.emit()
+        self.assertIsNone(w.proc)
+
+    def test_pause_toggles(self):
+        w = self.playing()
+        w.pause.setEnabled(True)
+        w.pause.click()
+        self.assertEqual(w.proc.written, [b"pause\n"])
+        self.assertEqual(w.pause.text(), "Resume")
+        w.pause.click()
+        self.assertEqual(w.proc.written[-1], b"pause\n")
+        self.assertEqual(w.pause.text(), "Pause")
+
+    def test_pause_and_seek_follow_playback(self):
+        w = self.win
+        self.assertFalse(w.pause.isEnabled())
+        w.play.setEnabled(True)
+        w.set_file(str(Path("/usr/share/iamfplay/sample.iamf")))
+        self.assertFalse(w.seek.isEnabled())
+        w.start()                        # spawns a real iamfplay
+        self.assertTrue(w.pause.isEnabled())
+        self.assertEqual(w.pause.text(), "Pause")
+        self.assertFalse(w.seek.isEnabled())   # no DUR read yet
+        w.proc.blockSignals(True)
+        w.proc.kill()
+        w.proc.waitForFinished(1000)
+        w.proc = None
+        w.done(0, 0)
+        self.assertFalse(w.pause.isEnabled())
+        self.assertFalse(w.seek.isEnabled())
+
+
 class CloseWhilePlaying(unittest.TestCase):
     """Run in its own process: the crash was a stderr traceback at teardown."""
 

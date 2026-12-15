@@ -263,6 +263,25 @@ int sink_write(sink_t *s, const void *pcm, uint32_t frames) {
   return 0;
 }
 
+void sink_pause(sink_t *s, int paused) {
+  if (s->kind != SINK_PW || !s->stream) return;
+  pw_thread_loop_lock(s->loop);
+  pw_stream_set_active(s->stream, !paused);
+  pw_thread_loop_unlock(s->loop);
+}
+
+void sink_flush(sink_t *s, int paused) {
+  if (s->kind != SINK_PW || !s->stream) return;
+  /* Deactivate first: the loop lock then guarantees the RT callback is not
+   * mid-read on the ring when it is reset. */
+  pw_thread_loop_lock(s->loop);
+  pw_stream_set_active(s->stream, 0);
+  atomic_store_explicit(&s->head, 0, memory_order_relaxed);
+  atomic_store_explicit(&s->tail, 0, memory_order_relaxed);
+  pw_stream_set_active(s->stream, !paused);
+  pw_thread_loop_unlock(s->loop);
+}
+
 void sink_drain(sink_t *s) {
   if (s->kind != SINK_PW) return;
   while (ring_free(s) < s->cap) usleep(1000);
