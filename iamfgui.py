@@ -28,6 +28,8 @@ SAMPLES = [
     ("Object (1OA)", Path("/usr/share/iamfplay/sample-object.iamf")),
     ("Object duet (1OA)", Path("/usr/share/iamfplay/sample-object-duet.iamf")),
     ("Object chimes (3OA)", Path("/usr/share/iamfplay/sample-object-3oa.iamf")),
+    ("Object waltz (1OA)", Path("/usr/share/iamfplay/sample-object-waltz.iamf")),
+    ("Object rain (3OA)", Path("/usr/share/iamfplay/sample-object-rain.iamf")),
     ("7.1.4 immersive", Path("/usr/share/iamfplay/sample-7.1.4.iamf")),
     ("5.1 surround", Path("/usr/share/iamfplay/sample-5.1.iamf")),
     ("Movie trailer (5.1)", Path("/usr/share/iamfplay/sample-trailer.iamf")),

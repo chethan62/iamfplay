@@ -103,6 +103,10 @@ jobs:
             /usr/share/iamfplay/sample-object-duet.iamf
           sudo install -Dm644 samples/object-3oa.iamf \
             /usr/share/iamfplay/sample-object-3oa.iamf
+          sudo install -Dm644 samples/object-waltz-1oa.iamf \
+            /usr/share/iamfplay/sample-object-waltz.iamf
+          sudo install -Dm644 samples/object-rain-3oa.iamf \
+            /usr/share/iamfplay/sample-object-rain.iamf
           sudo install -Dm644 samples/immersive-7.1.4.iamf \
             /usr/share/iamfplay/sample-7.1.4.iamf
           sudo install -Dm644 samples/5.1-surround.iamf \

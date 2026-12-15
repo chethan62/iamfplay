@@ -82,7 +82,8 @@ class MenuTests(WindowFixture):
                    if b.text() == "Sample")
         acts = {a.text(): a for a in btn.menu().actions()}
         for label in ("Object (1OA)", "Object duet (1OA)",
-                      "Object chimes (3OA)", "7.1.4 immersive",
+                      "Object chimes (3OA)", "Object waltz (1OA)",
+                      "Object rain (3OA)", "7.1.4 immersive",
                       "5.1 surround", "Stereo conformance"):
             with self.subTest(label=label):
                 self.assertTrue(acts[label].isEnabled(),
