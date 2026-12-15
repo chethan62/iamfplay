@@ -25,6 +25,7 @@ done
 # Seek: --start must land on the frame at that time. test_000003's audio is
 # not periodic, so a wrong offset shows up as SNR loss.
 for vec in test_000003_s.mp4 test_000003_f.mp4; do
+  [ -f "$tests/$vec" ] || { echo "missing test vector: $tests/$vec"; exit 1; }
   full=$(mktemp --suffix=.wav); part=$(mktemp --suffix=.wav)
   "$here/build/iamfplay" "$tests/$vec" --out "$full" 2>/dev/null
   "$here/build/iamfplay" "$tests/$vec" --start 0.2 --out "$part" 2>/dev/null

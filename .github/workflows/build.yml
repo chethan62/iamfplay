@@ -27,7 +27,8 @@ jobs:
           git clone --depth 1 --branch "$LIBIAMF_REF" --filter=blob:none \
             --sparse https://github.com/AOMediaCodec/libiamf
           cd libiamf
-          git sparse-checkout set --no-cone 'code/' 'tests/test_000000_3*'
+          git sparse-checkout set --no-cone 'code/' 'tests/test_000000_3*' \
+            'tests/test_000003*'
           git submodule update --init --depth 1
           # pffft moved off bitbucket; use the mirror at a commit that still
           # has pffft.c at the repo root.
