@@ -74,11 +74,15 @@ jobs:
         id: pyside
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install -q PySide6-Essentials || true
+          if ! .venv/bin/pip install PySide6-Essentials >pip.log 2>&1; then
+            echo "pip install failed:"
+            tail -20 pip.log
+          fi
           if QT_QPA_PLATFORM=offscreen .venv/bin/python -c \
               'import PySide6.QtWidgets as w; w.QApplication([])' 2>/dev/null; then
             echo have=1 >> "$GITHUB_OUTPUT"
           else
+            echo "::warning::PySide6 unavailable - skipping the GUI tests"
             echo have=0 >> "$GITHUB_OUTPUT"
           fi
 
