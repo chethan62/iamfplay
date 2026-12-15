@@ -8,6 +8,7 @@ the playback checks, which skip otherwise. Point IAMFGUI_PATH at an older build
 to see the suite fail.
 """
 import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -160,6 +161,39 @@ class QuietTeardownTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("Traceback", r.stderr, r.stderr)
         self.assertNotIn("Destroyed while", r.stderr, r.stderr)
+
+
+class PackageManifestTests(unittest.TestCase):
+    """On an Arch install: the samples on disk are the ones the package owns.
+
+    Skips where pacman is absent (CI) or iamfplay was not installed as a
+    package.
+    """
+
+    def owned(self):
+        if not shutil.which("pacman"):
+            self.skipTest("pacman not available")
+        r = subprocess.run(["pacman", "-Qlq", "iamfplay"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            self.skipTest("iamfplay is not installed as a package")
+        return {p for p in r.stdout.splitlines()
+                if p.startswith("/usr/share/iamfplay/") and not p.endswith("/")}
+
+    def test_no_stray_samples(self):
+        owned = self.owned()
+        self.assertTrue(owned, "package owns no samples")
+        disk = {str(p) for p in Path("/usr/share/iamfplay").glob("*")
+                if p.is_file()}
+        # sample-trailer.iamf is built from the user's own film, never packaged.
+        stray = disk - owned - {"/usr/share/iamfplay/sample-trailer.iamf"}
+        self.assertFalse(stray, f"files not in the package manifest: {sorted(stray)}")
+
+    def test_installed_files_match_package_checksums(self):
+        self.owned()
+        r = subprocess.run(["pacman", "-Qkk", "iamfplay"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":
