@@ -290,6 +290,29 @@ class PackageManifestTests(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_readme_sample_sizes_match_installed(self):
+        """The Bundled samples table lists the real installed byte sizes."""
+        import re
+        owned = self.owned()
+        readme = (HERE / "README.md").read_text()
+        section = readme.split("## Bundled samples", 1)[1].split("\n## ", 1)[0]
+        rows = re.findall(r"^\| `([^`]+\.iamf)` \| ([\d,]+) B \|", section,
+                          re.M)
+        self.assertTrue(rows, "no sized rows in the Bundled samples table")
+        for name, size in rows:
+            with self.subTest(file=name):
+                path = Path("/usr/share/iamfplay") / name
+                self.assertTrue(path.is_file(), f"{name} not installed")
+                self.assertEqual(int(size.replace(",", "")), path.stat().st_size,
+                                 f"README size for {name} is stale")
+        # No packaged sample missing from the table (the optional local
+        # trailer is never listed).
+        packaged = {p for p in owned
+                    if p.startswith("/usr/share/iamfplay/")
+                    and "trailer" not in p}
+        listed = {f"/usr/share/iamfplay/{n}" for n, _ in rows}
+        self.assertEqual(listed, packaged)
+
 
 if __name__ == "__main__":
     unittest.main()
