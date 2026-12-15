@@ -90,6 +90,15 @@ if command -v ffmpeg >/dev/null 2>&1 && [ -x "$here/mkiamf" ]; then
   fi
   grep -q "enc: first line" "$d/vlog" ||
     { cat "$d/vlog"; echo "--verbose did not print the encoder log"; exit 1; }
+  # --verbose also shows the full ffmpeg output when the extract fails.
+  mkdir -p "$d/bin"
+  printf '#!/bin/sh\necho "ff: detail line" >&2\necho "bad" >&2\nexit 1\n' >"$d/bin/ffmpeg"
+  chmod +x "$d/bin/ffmpeg"
+  if PATH="$d/bin:$PATH" "$here/mkiamf" -v "$d" 2>"$d/flog"; then
+    echo "mkiamf should fail when ffmpeg fails"; exit 1
+  fi
+  grep -q "ff: detail line" "$d/flog" ||
+    { cat "$d/flog"; echo "--verbose did not print ffmpeg output"; exit 1; }
   rm -rf "$d"
 fi
 echo PASS

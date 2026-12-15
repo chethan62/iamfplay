@@ -4,7 +4,7 @@
 #   mkiamf movie.mkv [out.iamf]     one file
 #   mkiamf ~/Downloads              every video in a folder (skips existing .iamf)
 #   mkiamf -j 4 ~/Downloads         ... with 4 encodes at a time
-#   mkiamf -v ~/Downloads           ... print the full encoder log on failure
+#   mkiamf -v ~/Downloads           ... print the full encoder/ffmpeg output on failure
 #
 # Picks the audio track with the most channels, extracts it to 24-bit WAV at
 # 48 kHz, and encodes it with iamf-tools. Channel layout decides the template;
@@ -43,6 +43,10 @@ convert_one() {
 
   if ! msg=$(ffmpeg -v error -y -i "$in" -map "0:$idx" -c:a pcm_s24le \
                   -ar 48000 -ac "$n" "$work/$name.wav" 2>&1); then
+    if [ "$verbose" = 1 ]; then
+      echo "mkiamf: ffmpeg output for $in:" >&2
+      printf '%s\n' "$msg" >&2
+    fi
     echo "mkiamf: ffmpeg extract: $(last_line "$msg")" >&2
     rm -rf "$work"
     return 1
