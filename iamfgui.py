@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QProcess, Qt, QTimer
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QKeySequence, QPalette, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
     QMainWindow, QMenu, QPlainTextEdit, QProgressBar, QPushButton,
@@ -173,6 +173,20 @@ class Window(QMainWindow):
         box.addWidget(self.log, 1)
         self.setCentralWidget(central)
 
+        QShortcut(QKeySequence(Qt.Key_Space), self, activated=self.toggle)
+        QShortcut(QKeySequence.Open, self, activated=self.browse)
+        QShortcut(QKeySequence.Save, self, activated=self.save_wav)
+
+    def closeEvent(self, event):
+        # Playback outliving the window makes Qt destroy a live QProcess and
+        # fire signals at deleted widgets. Kill it while the widgets still exist.
+        if self.proc:
+            self.proc.blockSignals(True)
+            self.proc.kill()
+            self.proc.waitForFinished(1000)
+            self.proc = None
+        event.accept()
+
     def browse(self):
         name, _ = QFileDialog.getOpenFileName(self, "Open IAMF or MP4", "", FILTER)
         if name:
@@ -180,6 +194,7 @@ class Window(QMainWindow):
 
     def set_file(self, name):
         self.path.setText(name)
+        self.setWindowTitle(f"iamfplay — {Path(name).name}")
         self.play.setEnabled(True)
         self.save.setEnabled(True)
 
@@ -215,7 +230,7 @@ class Window(QMainWindow):
     def toggle(self):
         if self.proc:
             self.stop()
-        else:
+        elif self.play.isEnabled():
             self.start()
 
     def start(self):
@@ -252,9 +267,12 @@ class Window(QMainWindow):
                 self.log.appendPlainText(line)
 
     def stop(self):
-        if self.proc:
-            self.proc.terminate()
-            QTimer.singleShot(1500, self.proc.kill)
+        p = self.proc
+        if p:
+            p.terminate()
+            # Only kill this process: a quick stop-then-play would otherwise
+            # let the timer kill the process that replaced it.
+            QTimer.singleShot(1500, lambda: p is self.proc and p.kill())
 
     def done(self, code, _status):
         self.log.appendPlainText(f"exit {code}")
