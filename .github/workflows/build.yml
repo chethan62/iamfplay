@@ -94,6 +94,14 @@ jobs:
             echo have=0 >> "$GITHUB_OUTPUT"
           fi
 
+      # The bundled samples are what the playback tests need on disk.
+      - name: samples
+        run: |
+          sudo install -Dm644 samples/object-1oa.iamf \
+            /usr/share/iamfplay/sample-object.iamf
+          sudo install -Dm644 samples/immersive-7.1.4.iamf \
+            /usr/share/iamfplay/sample-7.1.4.iamf
+
       - name: GUI tests
         if: steps.pyside.outputs.have == '1'
         run: QT_QPA_PLATFORM=offscreen .venv/bin/python test_gui.py -v
