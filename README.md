@@ -56,16 +56,16 @@ Installed to `/usr/share/iamfplay/` and listed in the GUI's Sample menu. All
 are original synthesis (royalty-free) from `samples/make-*.py` except the
 AOMedia conformance vector:
 
-| File | Content |
-|---|---|
-| `sample-object.iamf` | 10 s, 1OA: plucked arpeggio orbiting every 5 s at 40° up |
-| `sample-object-duet.iamf` | 12 s, 1OA: two arpeggios counter-rotating at ±25° / −10° |
-| `sample-object-3oa.iamf` | 12 s, 3OA (16 ch): chimes orbiting every 6 s, sweeping ±35° elevation |
-| `sample-object-waltz.iamf` | 12 s, 1OA: a 3/4 waltz (bass + two light beats) tracing a figure-8 — 95° left-right swing, ±35° up-down bob |
-| `sample-object-rain.iamf` | 12 s, 3OA (16 ch): 90 band-limited noise droplets at fixed 3D directions — many static objects, no single mover |
-| `sample-7.1.4.iamf` | 12 s, 7.1.4: source steps round the ring while a tone alternates front/back overhead |
-| `sample-5.1.iamf` | 12 s, 5.1: arpeggio walks L R C Ls Rs over a pad, steady LFE |
-| `sample.iamf` | AOMedia conformance vector (short stereo, known reference render) |
+| File | Size | Content |
+|---|---|---|
+| `sample-object.iamf` | 329,395 B | 10 s, 1OA: plucked arpeggio orbiting every 5 s at 40° up |
+| `sample-object-duet.iamf` | 395,095 B | 12 s, 1OA: two arpeggios counter-rotating at ±25° / −10° |
+| `sample-object-3oa.iamf` | 1,560,928 B | 12 s, 3OA (16 ch): chimes orbiting every 6 s, sweeping ±35° elevation |
+| `sample-object-waltz.iamf` | 394,926 B | 12 s, 1OA: a 3/4 waltz (bass + two light beats) tracing a figure-8 — 95° left-right swing, ±35° up-down bob |
+| `sample-object-rain.iamf` | 1,472,792 B | 12 s, 3OA (16 ch): 90 band-limited noise droplets at fixed 3D directions — many static objects, no single mover |
+| `sample-7.1.4.iamf` | 992,297 B | 12 s, 7.1.4: source steps round the ring while a tone alternates front/back overhead |
+| `sample-5.1.iamf` | 513,449 B | 12 s, 5.1: arpeggio walks L R C Ls Rs over a pad, steady LFE |
+| `sample.iamf` | 32,309 B | AOMedia conformance vector (short stereo, known reference render) |
 
 Regenerate an object sample with its script, then encode the WAV with the
 matching iamf-tools template: `samples/make-object-waltz.py` ->
