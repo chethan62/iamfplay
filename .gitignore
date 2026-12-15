@@ -11,3 +11,6 @@ packaging/pffft/
 packaging/iamfplay/
 packaging/*.pkg.tar.*
 packaging/*.tar.*
+
+# Byte-compiled GUI cache (tracked by mistake earlier)
+__pycache__/
