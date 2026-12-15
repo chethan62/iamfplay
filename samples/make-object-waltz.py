@@ -7,6 +7,8 @@ at double that rate. Different motion from the orbit in make-object.py.
 ACN channel order (iamf-tools' 1OA template):
   0 A0 = W   1 A1 = Y   2 A2 = Z   3 A3 = X
 """
+import os
+
 import numpy as np
 import soundfile as sf
 
@@ -54,6 +56,7 @@ Z = src * np.sin(elev)
 
 out = np.stack([W, Y, Z, X], axis=1)
 out *= 0.9 / np.abs(out).max()
+os.makedirs("/tmp/owaltz", exist_ok=True)
 sf.write("/tmp/owaltz/waltz_FOA.wav", out.astype(np.float32), SR,
          subtype="PCM_24")
 print("wrote waltz_FOA.wav", out.shape, "peak %.3f" % np.abs(out).max())

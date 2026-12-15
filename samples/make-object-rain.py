@@ -6,6 +6,8 @@ soundfield is made of many static objects around and above the listener.
 
 ACN order: (l,m) = (0,0), (1,-1..1), (2,-2..2), (3,-3..3).
 """
+import os
+
 import numpy as np
 import soundfile as sf
 
@@ -65,6 +67,7 @@ for _ in range(90):
     out[i0:i1] += d[: i1 - i0, None] * sh_sn3d(theta, phi)[None, :]
 
 out *= 0.9 / np.abs(out).max()
+os.makedirs("/tmp/orain", exist_ok=True)
 sf.write("/tmp/orain/rain_TOA.wav", out.astype(np.float32), SR,
          subtype="PCM_24")
 print("wrote rain_TOA.wav", out.shape, "peak %.3f" % np.abs(out).max())

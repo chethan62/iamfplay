@@ -67,9 +67,10 @@ AOMedia conformance vector:
 | `sample-5.1.iamf` | 12 s, 5.1: arpeggio walks L R C Ls Rs over a pad, steady LFE |
 | `sample.iamf` | AOMedia conformance vector (short stereo, known reference render) |
 
-Regenerate an object sample with its script, e.g.
-`samples/make-object-rain.py` (writes `/tmp/orain/rain_TOA.wav`, then encode
-with iamf-tools' `3OA_opus.textproto`; waltz uses `1OA_opus.textproto`).
+Regenerate an object sample with its script, then encode the WAV with the
+matching iamf-tools template: `samples/make-object-waltz.py` ->
+`/tmp/owaltz/waltz_FOA.wav` (`1OA_opus.textproto`), `samples/make-object-rain.py`
+-> `/tmp/orain/rain_TOA.wav` (`3OA_opus.textproto`).
 
 ## Making an IAMF from a movie
 
