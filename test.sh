@@ -82,6 +82,14 @@ if command -v ffmpeg >/dev/null 2>&1 && [ -x "$here/mkiamf" ]; then
   fi
   grep -qx "FAILED: $d/tone.wav :: encoder: produced nothing" "$d/log" ||
     { cat "$d/log"; echo "batch failure reason missing"; exit 1; }
+  # --verbose prints the whole encoder log, not just the reason line.
+  printf '#!/bin/sh\necho "enc: first line"\necho "ERROR: boom"\nexit 1\n' >"$d/enc"
+  chmod +x "$d/enc"
+  if ENC="$d/enc" "$here/mkiamf" --verbose "$d" 2>"$d/vlog"; then
+    echo "mkiamf batch should exit 1 with a dead encoder"; exit 1
+  fi
+  grep -q "enc: first line" "$d/vlog" ||
+    { cat "$d/vlog"; echo "--verbose did not print the encoder log"; exit 1; }
   rm -rf "$d"
 fi
 echo PASS
