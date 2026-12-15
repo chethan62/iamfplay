@@ -101,6 +101,13 @@ jobs:
             /usr/share/iamfplay/sample-object.iamf
           sudo install -Dm644 samples/immersive-7.1.4.iamf \
             /usr/share/iamfplay/sample-7.1.4.iamf
+          # The conformance vector is a data file in libiamf's tests dir: a
+          # blob-filtered sparse clone fetches ~2 MB, no build needed.
+          git clone --depth 1 --branch "$LIBIAMF_REF" --filter=blob:none \
+            --sparse https://github.com/AOMediaCodec/libiamf libiamf
+          git -C libiamf sparse-checkout set --no-cone 'tests/test_000000_3*'
+          sudo install -Dm644 libiamf/tests/test_000000_3.iamf \
+            /usr/share/iamfplay/sample.iamf
 
       - name: GUI tests
         if: steps.pyside.outputs.have == '1'
